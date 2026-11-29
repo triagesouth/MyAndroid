@@ -1,0 +1,160 @@
+package com.myandroid.app.launcher
+
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
+import android.os.UserManager
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/** Eine App, die man starten kann. */
+data class LauncherApp(
+    val label: String,
+    val component: ComponentName,
+    val user: UserHandle,
+    val icon: ImageBitmap,
+    /** true = modernes Android-Symbol, das wir in jede Form zuschneiden dürfen. */
+    val adaptiveIcon: Boolean,
+) {
+    val key: String = component.flattenToString() + "#" + user.hashCode()
+}
+
+/** Alles, was der Startbildschirm anzeigt. */
+data class LauncherData(
+    val apps: List<LauncherApp>,
+    val dock: List<LauncherApp>,
+)
+
+/**
+ * Lädt die installierten Apps (mit Symbolen) und startet sie.
+ * Die Liste aktualisiert sich von selbst, wenn du eine App installierst oder löschst.
+ */
+class AppRepository(
+    private val context: Context,
+    scope: CoroutineScope,
+) {
+    private val launcherApps = context.getSystemService(LauncherApps::class.java)
+    private val userManager = context.getSystemService(UserManager::class.java)
+
+    /** Meldet "neu laden!" – einmal am Anfang und bei jeder App-Änderung. */
+    private val changes = callbackFlow {
+        trySend(Unit)
+        val callback = object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String?, user: UserHandle?) { trySend(Unit) }
+            override fun onPackageAdded(packageName: String?, user: UserHandle?) { trySend(Unit) }
+            override fun onPackageChanged(packageName: String?, user: UserHandle?) { trySend(Unit) }
+            override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) { trySend(Unit) }
+            override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) { trySend(Unit) }
+        }
+        launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        awaitClose { launcherApps.unregisterCallback(callback) }
+    }
+
+    /** null = wird noch geladen. Läuft im Hintergrund, damit nichts ruckelt. */
+    val data: StateFlow<LauncherData?> = changes
+        .conflate()
+        .map { load() }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    private fun load(): LauncherData {
+        val iconSizePx = (context.resources.displayMetrics.density * 64).toInt()
+        val density = context.resources.displayMetrics.densityDpi
+        val apps = userManager.userProfiles.flatMap { user ->
+            launcherApps.getActivityList(null, user).map { info ->
+                val drawable = if (user == android.os.Process.myUserHandle()) {
+                    info.getIcon(density)
+                } else {
+                    info.getBadgedIcon(density) // Arbeitsprofil: mit kleinem Koffer-Abzeichen
+                }
+                val (bitmap, adaptive) = renderIcon(drawable, iconSizePx)
+                LauncherApp(
+                    label = info.label.toString(),
+                    component = info.componentName,
+                    user = user,
+                    icon = bitmap,
+                    adaptiveIcon = adaptive,
+                )
+            }
+        }.sortedBy { it.label.lowercase() }
+
+        return LauncherData(apps = apps, dock = defaultDock(apps))
+    }
+
+    /**
+     * Malt ein App-Symbol in ein Bild. Moderne Symbole bestehen aus zwei Ebenen
+     * (Hintergrund + Vordergrund). Wir malen sie OHNE die Samsung-Form, damit
+     * das Theme die Form bestimmen kann.
+     */
+    private fun renderIcon(drawable: Drawable, size: Int): Pair<ImageBitmap, Boolean> {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        return if (drawable is AdaptiveIconDrawable) {
+            // Die Ebenen sind 1,5x so groß wie der sichtbare Bereich.
+            val inset = size / 4
+            val bounds = Rect(-inset, -inset, size + inset, size + inset)
+            drawable.background?.let { it.bounds = bounds; it.draw(canvas) }
+            drawable.foreground?.let { it.bounds = bounds; it.draw(canvas) }
+            bitmap.asImageBitmap() to true
+        } else {
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+            bitmap.asImageBitmap() to false
+        }
+    }
+
+    /** Telefon, Nachrichten, Browser, Kamera – je nachdem, was bei dir Standard ist. */
+    private fun defaultDock(apps: List<LauncherApp>): List<LauncherApp> {
+        val intents = listOf(
+            Intent(Intent.ACTION_DIAL),
+            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")),
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.example.com")).addCategory(Intent.CATEGORY_BROWSABLE),
+            Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
+        )
+        val pm = context.packageManager
+        return intents.mapNotNull { intent ->
+            val pkg = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            apps.firstOrNull { it.component.packageName == pkg && it.user == android.os.Process.myUserHandle() }
+        }.distinctBy { it.key }
+    }
+
+    fun launch(app: LauncherApp, sourceBounds: Rect? = null) {
+        try {
+            launcherApps.startMainActivity(app.component, app.user, sourceBounds, null)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(context, "App konnte nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+        } catch (e: SecurityException) {
+            Toast.makeText(context, "App konnte nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Öffnet die App-Info (dort kann man die App z. B. deinstallieren). */
+    fun openAppInfo(app: LauncherApp) {
+        try {
+            launcherApps.startAppDetailsActivity(app.component, app.user, null, null)
+        } catch (e: Exception) {
+            Toast.makeText(context, "App-Info nicht verfügbar", Toast.LENGTH_SHORT).show()
+        }
+    }
+}

@@ -33,6 +33,7 @@ object BuiltInThemes {
         useWallpaperColors = true,
         cornerRadiusDp = 24,
         headingWeight = 600,
+        iconShape = IconShape.CIRCLE,
     )
 
     val samsungStyle = ThemeSpec(
@@ -53,6 +54,7 @@ object BuiltInThemes {
         ),
         cornerRadiusDp = 26,
         headingWeight = 700,
+        iconShape = IconShape.SQUIRCLE,
     )
 
     val iosStyle = ThemeSpec(
@@ -73,6 +75,7 @@ object BuiltInThemes {
         ),
         cornerRadiusDp = 12,
         headingWeight = 700,
+        iconShape = IconShape.ROUNDED,
     )
 
     val glass = ThemeSpec(
@@ -95,6 +98,7 @@ object BuiltInThemes {
         ),
         cornerRadiusDp = 28,
         headingWeight = 600,
+        iconShape = IconShape.CIRCLE,
     )
 
     val minimal = ThemeSpec(
@@ -106,6 +110,7 @@ object BuiltInThemes {
         cornerRadiusDp = 6,
         headingFont = HeadingFont.SERIF,
         headingWeight = 400,
+        iconShape = IconShape.SQUARE,
     )
 
     val all: List<ThemeSpec> = listOf(wallpaper, samsungStyle, iosStyle, glass, minimal)

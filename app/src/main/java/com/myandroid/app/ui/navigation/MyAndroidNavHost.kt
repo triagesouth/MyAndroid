@@ -9,6 +9,7 @@ import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.SettingsRepository
 import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.ui.dashboard.DashboardScreen
+import com.myandroid.app.ui.launchersetup.LauncherSetupScreen
 import com.myandroid.app.ui.settings.SettingsScreen
 import com.myandroid.app.ui.themes.ThemesScreen
 import kotlinx.coroutines.launch
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 object Routes {
     const val DASHBOARD = "dashboard"
     const val THEMES = "themes"
+    const val LAUNCHER = "launcher"
     const val SETTINGS = "settings"
 }
 
@@ -37,6 +39,7 @@ fun MyAndroidNavHost(
             DashboardScreen(
                 activeThemeName = BuiltInThemes.byId(settings.activeThemeId).name,
                 onOpenThemes = { navController.navigate(Routes.THEMES) },
+                onOpenLauncher = { navController.navigate(Routes.LAUNCHER) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
@@ -46,6 +49,9 @@ fun MyAndroidNavHost(
                 onSelectTheme = { id -> scope.launch { settingsRepository.setActiveTheme(id) } },
                 onBack = { navController.popBackStack() },
             )
+        }
+        composable(Routes.LAUNCHER) {
+            LauncherSetupScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(

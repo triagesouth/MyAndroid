@@ -23,9 +23,14 @@ data class ThemeSpec(
     val headingFont: HeadingFont = HeadingFont.SYSTEM,
     /** Dicke der Überschriften: 300 = dünn, 400 = normal, 600 = halbfett, 700 = fett. */
     val headingWeight: Int = 600,
+    /** Form der App-Symbole im Launcher. */
+    val iconShape: IconShape = IconShape.CIRCLE,
 )
 
 enum class HeadingFont { SYSTEM, SERIF, MONOSPACE }
+
+/** Formen für App-Symbole: Kreis, "Squircle" (sehr rund), abgerundet, fast eckig. */
+enum class IconShape { CIRCLE, SQUIRCLE, ROUNDED, SQUARE }
 
 /**
  * Die Farben eines Themes. Farben sind als Zahl gespeichert: 0xAARRGGBB

@@ -53,7 +53,6 @@ private data class ModuleEntry(
 )
 
 private val modules = listOf(
-    ModuleEntry("Launcher", "Eigener Startbildschirm mit App-Raster", Icons.Rounded.Home, 4),
     ModuleEntry("Animationen", "Übergänge und Geschwindigkeit", Icons.Rounded.PlayArrow, 5),
     ModuleEntry("Widgets", "Uhren, Wetter und Kalender", Icons.Rounded.DateRange, 6),
     ModuleEntry("Control Center", "Schnellzugriff im eigenen Look", Icons.AutoMirrored.Rounded.List, 6),
@@ -64,6 +63,7 @@ private val modules = listOf(
 fun DashboardScreen(
     activeThemeName: String,
     onOpenThemes: () -> Unit,
+    onOpenLauncher: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     LazyColumn(
@@ -96,6 +96,13 @@ fun DashboardScreen(
                 entry = ModuleEntry("Themes", "Aktiv: $activeThemeName", Icons.Rounded.Star, null),
                 onClick = onOpenThemes,
                 highlighted = true,
+            )
+        }
+
+        item {
+            ModuleCard(
+                entry = ModuleEntry("Launcher", "Dein eigener Startbildschirm", Icons.Rounded.Home, null),
+                onClick = onOpenLauncher,
             )
         }
 
