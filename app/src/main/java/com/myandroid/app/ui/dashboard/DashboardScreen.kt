@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.myandroid.app.ui.theme.themedBackground
 
 /** Ein Baustein (Modul) von MyAndroid, wie er auf der Startseite erscheint. */
 private data class ModuleEntry(
@@ -52,7 +53,6 @@ private data class ModuleEntry(
 )
 
 private val modules = listOf(
-    ModuleEntry("Themes", "Designs wechseln, bearbeiten und speichern", Icons.Rounded.Star, 3),
     ModuleEntry("Launcher", "Eigener Startbildschirm mit App-Raster", Icons.Rounded.Home, 4),
     ModuleEntry("Animationen", "Übergänge und Geschwindigkeit", Icons.Rounded.PlayArrow, 5),
     ModuleEntry("Widgets", "Uhren, Wetter und Kalender", Icons.Rounded.DateRange, 6),
@@ -61,19 +61,18 @@ private val modules = listOf(
 
 /** Die Startseite von MyAndroid. */
 @Composable
-fun DashboardScreen(onOpenSettings: () -> Unit) {
-    val systemBars = WindowInsets.systemBars.asPaddingValues()
-
+fun DashboardScreen(
+    activeThemeName: String,
+    onOpenThemes: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(
-            start = 20.dp,
-            end = 20.dp,
-            top = systemBars.calculateTopPadding() + 32.dp,
-            bottom = systemBars.calculateBottomPadding() + 24.dp,
-        ),
+            .themedBackground()
+            // Platz für Uhrzeit/Akku oben und die Navigationsleiste unten lassen.
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -81,7 +80,6 @@ fun DashboardScreen(onOpenSettings: () -> Unit) {
                 Text(
                     text = "MyAndroid",
                     style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(4.dp))
@@ -95,9 +93,16 @@ fun DashboardScreen(onOpenSettings: () -> Unit) {
 
         item {
             ModuleCard(
-                entry = ModuleEntry("Einstellungen", "Hell, dunkel und Farben", Icons.Rounded.Settings, null),
-                onClick = onOpenSettings,
+                entry = ModuleEntry("Themes", "Aktiv: $activeThemeName", Icons.Rounded.Star, null),
+                onClick = onOpenThemes,
                 highlighted = true,
+            )
+        }
+
+        item {
+            ModuleCard(
+                entry = ModuleEntry("Einstellungen", "Hell, dunkel und Geräteinfos", Icons.Rounded.Settings, null),
+                onClick = onOpenSettings,
             )
         }
 
@@ -134,7 +139,7 @@ private fun ModuleCard(
     val modifier = Modifier
         .fillMaxWidth()
         .alpha(if (entry.comingInPhase == null) 1f else 0.6f)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = MaterialTheme.shapes.large
 
     if (onClick != null) {
         Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors) { content() }
@@ -170,7 +175,11 @@ private fun ModuleCardContent(entry: ModuleEntry, highlighted: Boolean, clickabl
             Text(
                 text = entry.description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (highlighted) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
         Spacer(Modifier.width(12.dp))

@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.ThemeMode
+import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.ui.navigation.MyAndroidNavHost
 import com.myandroid.app.ui.theme.MyAndroidTheme
 
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            MyAndroidTheme(darkTheme = darkTheme, dynamicColor = current.dynamicColor) {
+            MyAndroidTheme(spec = BuiltInThemes.byId(current.activeThemeId), darkTheme = darkTheme) {
                 MyAndroidNavHost(
                     settings = current,
                     settingsRepository = settingsRepository,

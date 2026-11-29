@@ -7,13 +7,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.SettingsRepository
+import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.ui.dashboard.DashboardScreen
 import com.myandroid.app.ui.settings.SettingsScreen
+import com.myandroid.app.ui.themes.ThemesScreen
 import kotlinx.coroutines.launch
 
 /** Die Namen aller Bildschirme der App. */
 object Routes {
     const val DASHBOARD = "dashboard"
+    const val THEMES = "themes"
     const val SETTINGS = "settings"
 }
 
@@ -32,14 +35,22 @@ fun MyAndroidNavHost(
     NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
         composable(Routes.DASHBOARD) {
             DashboardScreen(
+                activeThemeName = BuiltInThemes.byId(settings.activeThemeId).name,
+                onOpenThemes = { navController.navigate(Routes.THEMES) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+            )
+        }
+        composable(Routes.THEMES) {
+            ThemesScreen(
+                activeThemeId = settings.activeThemeId,
+                onSelectTheme = { id -> scope.launch { settingsRepository.setActiveTheme(id) } },
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 settings = settings,
                 onThemeModeChange = { mode -> scope.launch { settingsRepository.setThemeMode(mode) } },
-                onDynamicColorChange = { on -> scope.launch { settingsRepository.setDynamicColor(on) } },
                 onBack = { navController.popBackStack() },
             )
         }
