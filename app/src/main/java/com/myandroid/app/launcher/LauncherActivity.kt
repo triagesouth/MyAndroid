@@ -109,6 +109,7 @@ import com.myandroid.app.launcher.ui.WallpaperGallery
 import com.myandroid.app.ui.theme.MyAndroidTheme
 import com.myandroid.app.ui.theme.themedTween
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 /** Welcher Namens-Dialog gerade offen ist. */
@@ -310,21 +311,26 @@ class LauncherActivity : ComponentActivity() {
             }
             // Nur neu zeichnen, wenn die Liste sichtbar/unsichtbar wird – nicht bei jedem Bild der Animation.
             val drawerVisible by remember { derivedStateOf { drawerProgress.value > 0.001f } }
+            // Beim Ziehen sofort (nicht verzögert) mitgehen – sonst überholen sich Ziehen und
+            // Loslassen, und die Liste springt zurück oder bleibt halb stehen.
             val dragDrawer: (Float) -> Unit = { deltaPx ->
-                uiScope.launch { drawerProgress.snapTo((drawerProgress.value - deltaPx / screenHeightPx * 2.2f).coerceIn(0f, 1f)) }
+                uiScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    drawerProgress.snapTo((drawerProgress.value - deltaPx / screenHeightPx * 2.2f).coerceIn(0f, 1f))
+                }
             }
             val releaseDrawer: (Float) -> Unit = { velocity ->
-                // Schneller Schwung entscheidet sofort; sonst reicht ein kleines Stück (15 %).
+                // Schwung nach oben öffnet, nach unten schließt; sonst reicht ein kleines Stück (10 %).
+                val p = drawerProgress.value
                 val open = when {
-                    velocity < -700f -> true
-                    velocity > 700f -> false
-                    drawerOpen -> drawerProgress.value > 0.85f
-                    else -> drawerProgress.value > 0.15f
-                }
-                if (open == drawerOpen) {
-                    uiScope.launch { drawerProgress.animateTo(if (open) 1f else 0f, drawerSpring) }
+                    velocity < -400f -> true
+                    velocity > 400f -> false
+                    drawerOpen -> p > 0.9f
+                    else -> p > 0.1f
                 }
                 drawerOpen = open
+                uiScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    drawerProgress.animateTo(if (open) 1f else 0f, drawerSpring, initialVelocity = -velocity / screenHeightPx)
+                }
             }
 
             fun foldersOf(scope: FolderScope) = if (scope == FolderScope.HOME) homeFolders else drawerFolders

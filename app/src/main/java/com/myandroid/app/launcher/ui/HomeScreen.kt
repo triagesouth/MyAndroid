@@ -119,25 +119,32 @@ fun HomeScreen(
                     tracker.addPosition(down.uptimeMillis, down.position)
                     var total = 0f
                     var mode = 0 // 0 = noch offen, 1 = App-Liste, 2 = Control Center
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        // Ein App-Symbol (Ziehen) oder das seitliche Blättern hat übernommen.
-                        if (change.isConsumed && mode == 0) return@awaitEachGesture
-                        tracker.addPosition(change.uptimeMillis, change.position)
-                        val dy = change.position.y - change.previousPosition.y
-                        total += dy
-                        val sideways = abs(change.position.x - down.position.x)
-                        if (mode == 0 && abs(total) > viewConfiguration.touchSlop && abs(total) > sideways) {
-                            mode = if (total < 0) 1 else 2
+                    var released = false
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            // Ein App-Symbol (Ziehen) oder das seitliche Blättern hat übernommen.
+                            if (change.isConsumed && mode == 0) return@awaitEachGesture
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            val dy = change.position.y - change.previousPosition.y
+                            total += dy
+                            val sideways = abs(change.position.x - down.position.x)
+                            if (mode == 0 && abs(total) > viewConfiguration.touchSlop && abs(total) > sideways) {
+                                mode = if (total < 0) 1 else 2
+                            }
+                            if (mode == 1) onDrawerDrag(dy)
+                            if (mode != 0) change.consume()
                         }
-                        if (mode == 1) onDrawerDrag(dy)
-                        if (mode != 0) change.consume()
-                    }
-                    val velocity = tracker.calculateVelocity().y
-                    when (mode) {
-                        1 -> onDrawerRelease(velocity)
-                        2 -> if (total > swipeThresholdPx || velocity > 900f) onOpenControlCenter()
+                        val velocity = tracker.calculateVelocity().y
+                        released = true
+                        when (mode) {
+                            1 -> onDrawerRelease(velocity)
+                            2 -> if (total > swipeThresholdPx || velocity > 900f) onOpenControlCenter()
+                        }
+                    } finally {
+                        // Abgebrochen (z. B. vom System): Liste nicht halb offen stehen lassen
+                        if (!released && mode == 1) onDrawerRelease(0f)
                     }
                 }
             },
