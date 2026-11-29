@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Signaturschlüssel und Passwörter – niemals in Git!
+keystore.properties
+*.jks
+*.keystore
+# Fertige App-Dateien
+/releases

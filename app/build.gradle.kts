@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -13,17 +15,31 @@ android {
         applicationId = "com.myandroid.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Version 1.0.0 = erste richtige Release-Version. Bei jedem Update versionCode erhöhen!
+        versionCode = 100
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Eigener Signaturschlüssel für Release-Versionen. Die Datei keystore.properties liegt
+    // NICHT in Git (enthält das Passwort). Fehlt sie, wird mit dem Entwickler-Schlüssel signiert.
+    val keystorePropsFile = rootProject.file("keystore.properties")
+    val releaseSigning = if (keystorePropsFile.exists()) {
+        val props = Properties().apply { keystorePropsFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    } else {
+        null
+    }
+
     buildTypes {
         release {
-            // Zum Testen auf deinem eigenen Handy mit dem Entwickler-Schlüssel signieren.
-            // (Für eine Veröffentlichung bräuchte man einen eigenen Schlüssel.)
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = releaseSigning ?: signingConfigs.getByName("debug")
             optimization {
                 enable = true
             }
@@ -50,7 +66,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.compose.material.icons.core)
-    // Viele zus�tzliche Symbole. Nicht benutzte werden in der fertigen App automatisch entfernt.
+    // Viele zusätzliche Symbole. Nicht benutzte werden in der fertigen App automatisch entfernt.
     implementation(libs.androidx.compose.material.icons.extended)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
