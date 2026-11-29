@@ -4,11 +4,17 @@ import android.app.Application
 import com.myandroid.app.data.backup.BackupManager
 import com.myandroid.app.data.settings.SettingsRepository
 import com.myandroid.app.data.themes.ThemeRepository
+import com.myandroid.app.launcher.AppCustomizationRepository
 import com.myandroid.app.launcher.AppRepository
+import com.myandroid.app.launcher.IconConfig
 import com.myandroid.app.launcher.LauncherLayoutRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * Startet einmal, wenn die App startet – noch vor dem ersten Bildschirm.
@@ -28,7 +34,21 @@ class MyAndroidApplication : Application() {
 
     val launcherLayoutRepository: LauncherLayoutRepository by lazy { LauncherLayoutRepository(this) }
 
+    val customizationRepository: AppCustomizationRepository by lazy { AppCustomizationRepository(this) }
+
     val backupManager: BackupManager by lazy {
-        BackupManager(settingsRepository, themeRepository, launcherLayoutRepository)
+        BackupManager(settingsRepository, themeRepository, launcherLayoutRepository, customizationRepository)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Symbolpaket und eigene Namen/Symbole an die App-Liste weitergeben – bei jeder Änderung.
+        applicationScope.launch {
+            combine(
+                settingsRepository.settings.map { it.iconPack }.distinctUntilChanged(),
+                customizationRepository.customizations,
+            ) { pack, custom -> IconConfig(pack, custom) }
+                .collect { appRepository.setIconConfig(it) }
+        }
     }
 }

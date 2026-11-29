@@ -5,6 +5,9 @@
     <!-- Erlaubt, Android um das Deinstallieren einer App zu bitten (Android fragt immer selbst nach). -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Privater Bereich (Android 15+): nur der Standard-Startbildschirm darf ihn anzeigen. -->
+    <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
+
     <!-- Widgets: nächster Termin (nur lesen) und Wetter (ungefährer Ort + Internet für Open-Meteo). -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -40,6 +43,13 @@
         </intent>
         <intent>
             <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+        </intent>
+        <!-- Symbolpakete (Icon Packs) anderer Apps finden -->
+        <intent>
+            <action android:name="org.adw.launcher.THEMES" />
+        </intent>
+        <intent>
+            <action android:name="com.novalauncher.THEME" />
         </intent>
     </queries>
 

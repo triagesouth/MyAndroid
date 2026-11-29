@@ -1,9 +1,11 @@
 package com.myandroid.app.launcher
 
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
@@ -17,6 +19,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.provider.MediaStore
@@ -27,12 +30,24 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.myandroid.app.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+
+/** Zu welchem Bereich eine App gehört. */
+enum class AppProfile {
+    /** Dein normaler Bereich */
+    MAIN,
+    /** Arbeitsprofil (mit Koffer-Symbol) */
+    WORK,
+    /** Privater Bereich von Android (kann gesperrt sein) */
+    PRIVATE,
+}
 
 /** Eine App, die man starten kann. */
 data class LauncherApp(
@@ -48,16 +63,28 @@ data class LauncherApp(
     val isSystemApp: Boolean,
     /** Einfarbige Version des Symbols (nur Form, ohne Farbe) – für getönte Symbole. null = gibt es nicht. */
     val monoIcon: ImageBitmap? = null,
+    val profile: AppProfile = AppProfile.MAIN,
 ) {
     /** Eindeutiger Name dieser App – so speichern wir, wo sie liegt. */
     val key: String = component.flattenToString() + "#" + userSerial
 }
 
+/** Aktives Symbolpaket + eigene Namen/Symbole einzelner Apps. */
+data class IconConfig(
+    val iconPack: String? = null,
+    val customizations: Map<String, AppCustomization> = emptyMap(),
+)
+
 /** Alles, was der Startbildschirm anzeigt. */
 data class LauncherData(
     val apps: List<LauncherApp>,
     val dock: List<LauncherApp>,
+    /** Gibt es einen privaten Bereich – und ist er gerade gesperrt? */
+    val privateSpace: PrivateSpace? = null,
 )
+
+/** Der private Bereich von Android (ab Android 15). */
+data class PrivateSpace(val user: UserHandle, val locked: Boolean)
 
 /**
  * Lädt die installierten Apps (mit Symbolen) und startet sie.
@@ -70,6 +97,17 @@ class AppRepository(
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
 
+    /** Findet und lädt Symbolpakete (Icon Packs). */
+    val iconPacks = IconPackManager(context)
+
+    /** Welches Symbolpaket aktiv ist und welche Apps eigene Namen/Symbole haben. */
+    private val iconConfig = MutableStateFlow(IconConfig())
+
+    /** Wird von der App gesetzt, wenn sich Symbolpaket oder eigene Namen/Symbole ändern. */
+    fun setIconConfig(config: IconConfig) {
+        iconConfig.value = config
+    }
+
     /** Meldet "neu laden!" – einmal am Anfang und bei jeder App-Änderung. */
     private val changes = callbackFlow {
         trySend(Unit)
@@ -81,29 +119,61 @@ class AppRepository(
             override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) { trySend(Unit) }
         }
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
-        awaitClose { launcherApps.unregisterCallback(callback) }
+
+        // Wenn ein Profil (Arbeit/Privat) gesperrt oder entsperrt wird, neu laden.
+        val profileReceiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) { trySend(Unit) }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                addAction(Intent.ACTION_PROFILE_AVAILABLE)
+                addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
+            }
+        }
+        context.registerReceiver(profileReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+
+        awaitClose {
+            launcherApps.unregisterCallback(callback)
+            runCatching { context.unregisterReceiver(profileReceiver) }
+        }
     }
 
     /** null = wird noch geladen. Läuft im Hintergrund, damit nichts ruckelt. */
-    val data: StateFlow<LauncherData?> = changes
+    val data: StateFlow<LauncherData?> = combine(changes, iconConfig) { _, config -> config }
         .conflate()
-        .map { load() }
+        .map { load(it) }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    private fun load(): LauncherData {
+    private fun load(config: IconConfig): LauncherData {
+        val pack = config.iconPack?.let { iconPacks.load(it) }
         val iconSizePx = (context.resources.displayMetrics.density * 64).toInt()
         val density = context.resources.displayMetrics.densityDpi
+        var privateSpace: PrivateSpace? = null
         val apps = userManager.userProfiles.flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
+            val profile = profileOf(user)
+            if (profile == AppProfile.PRIVATE) {
+                val locked = runCatching { userManager.isQuietModeEnabled(user) }.getOrDefault(true)
+                privateSpace = PrivateSpace(user, locked)
+                if (locked) return@flatMap emptyList() // gesperrt: Apps nicht zeigen
+            }
             launcherApps.getActivityList(null, user).map { info ->
-                val drawable = if (user == android.os.Process.myUserHandle()) {
+                val key = info.componentName.flattenToString() + "#" + serial
+                val custom = config.customizations[key]
+                val original = if (user == Process.myUserHandle()) {
                     info.getIcon(density)
                 } else {
                     info.getBadgedIcon(density) // Arbeitsprofil: mit kleinem Koffer-Abzeichen
                 }
+                // Reihenfolge: selbst gewähltes Symbol → Symbolpaket → Original
+                val drawable = custom?.icon?.let { iconFromPack(it, density) }
+                    ?: pack?.iconFor(info.componentName, density)
+                    ?: original
                 val (bitmap, adaptive) = renderIcon(drawable, iconSizePx)
                 LauncherApp(
-                    label = info.label.toString(),
+                    label = custom?.label ?: info.label.toString(),
                     component = info.componentName,
                     user = user,
                     userSerial = serial,
@@ -111,11 +181,12 @@ class AppRepository(
                     adaptiveIcon = adaptive,
                     isSystemApp = (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                     monoIcon = renderMono(drawable, iconSizePx),
+                    profile = profile,
                 )
             }
         }.sortedBy { it.label.lowercase() }
 
-        return LauncherData(apps = apps, dock = defaultDock(apps))
+        return LauncherData(apps = apps, dock = defaultDock(apps), privateSpace = privateSpace)
     }
 
     /**
@@ -156,6 +227,38 @@ class AppRepository(
         }.getOrNull()
     }
 
+    /** "Paket|Bildname" → Bild aus diesem Symbolpaket. */
+    private fun iconFromPack(ref: String, density: Int): Drawable? {
+        val pkg = ref.substringBefore('|')
+        val name = ref.substringAfter('|')
+        return iconPacks.load(pkg)?.drawable(name, density)
+    }
+
+    /** Ein Bild aus einem Symbolpaket für die Vorschau (z. B. in der Symbol-Auswahl). */
+    fun renderPackIcon(packageName: String, name: String, sizePx: Int): ImageBitmap? {
+        val drawable = iconPacks.load(packageName)?.drawable(name, context.resources.displayMetrics.densityDpi) ?: return null
+        return renderIcon(drawable, sizePx).first
+    }
+
+    /** Normal, Arbeit oder Privat? (Privater Bereich gibt es ab Android 15.) */
+    private fun profileOf(user: UserHandle): AppProfile {
+        if (user == Process.myUserHandle()) return AppProfile.MAIN
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val type = runCatching { launcherApps.getLauncherUserInfo(user)?.userType }.getOrNull()
+            if (type == UserManager.USER_TYPE_PROFILE_PRIVATE) return AppProfile.PRIVATE
+        }
+        return AppProfile.WORK
+    }
+
+    /**
+     * Privaten Bereich sperren oder entsperren. Android fragt beim Entsperren selbst
+     * nach PIN/Fingerabdruck. Klappt nur, wenn MyAndroid der Standard-Startbildschirm ist.
+     */
+    fun setPrivateSpaceLocked(space: PrivateSpace, locked: Boolean) {
+        val ok = runCatching { userManager.requestQuietModeEnabled(locked, space.user) }.isSuccess
+        if (!ok) toast(R.string.private_needs_default)
+    }
+
     /** Telefon, Nachrichten, Browser, Kamera – je nachdem, was bei dir Standard ist. */
     private fun defaultDock(apps: List<LauncherApp>): List<LauncherApp> {
         val intents = listOf(
@@ -167,7 +270,7 @@ class AppRepository(
         val pm = context.packageManager
         return intents.mapNotNull { intent ->
             val pkg = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-            apps.firstOrNull { it.component.packageName == pkg && it.user == android.os.Process.myUserHandle() }
+            apps.firstOrNull { it.component.packageName == pkg && it.user == Process.myUserHandle() }
         }.distinctBy { it.key }
     }
 

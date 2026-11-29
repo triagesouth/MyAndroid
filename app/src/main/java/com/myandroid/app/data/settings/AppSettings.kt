@@ -61,4 +61,23 @@ data class AppSettings(
     val autoAddNewApps: Boolean = true,
     /** Kacheln, die im Control Center ausgeblendet sind. */
     val ccHiddenTiles: Set<String> = emptySet(),
+    /** Weitere Widgets */
+    val batteryWidget: Boolean = false,
+    val alarmWidget: Boolean = false,
+    val musicWidget: Boolean = false,
+    val storageWidget: Boolean = false,
+    val worldClockWidget: Boolean = false,
+    /** Zeitzone für die Weltuhr, z. B. "America/New_York". */
+    val worldClockZone: String = "America/New_York",
+    /** Fest eingestellter Ort fürs Wetter ("Name|Breite|Länge") – null = Standort des Handys. */
+    val weatherPlace: String? = null,
+    /** App-Liste als Raster oder als Liste A–Z. */
+    val drawerAsList: Boolean = false,
+    /** Hintergrund des Docks. */
+    val dockStyle: DockStyle = DockStyle.GLASS,
+    /** Installiertes Symbolpaket (Paketname) – null = keins. */
+    val iconPack: String? = null,
 )
+
+/** Wie das Dock unten aussieht. */
+enum class DockStyle { GLASS, SOLID, TRANSPARENT }

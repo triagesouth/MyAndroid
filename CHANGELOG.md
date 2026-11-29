@@ -1,5 +1,18 @@
 # MyAndroid – Versionen
 
+## 1.1.0 (29.11.2026)
+
+- Eigenes App-Symbol (auch als getöntes/einfarbiges Symbol)
+- Wetter-Widget repariert: fester Ort per Stadtsuche (ohne Standort), neuer Versuch nach 1 Minute, klare Fehlermeldung, Antippen lädt neu
+- 5 neue Widgets: Akku, nächster Wecker, Musik, Speicher, Weltuhr
+- App-Liste mit Tabs: Alle / Arbeit / Privat; Listen-Ansicht A–Z
+- Privater Bereich von Android (ab Android 15): anzeigen, sperren, entsperren
+- Pro App: eigener Name und eigenes Symbol ("Name & Symbol ändern")
+- Symbolpakete (Icon Packs) aus dem Play Store werden unterstützt
+- Dock-Stile: Glas, Deckend, Unsichtbar
+- 6 neue Themes (OLED, Sonnenuntergang, Wald, Nordisch, Pastell, Neon) und 6 neue fertige Looks
+- Sicherung enthält jetzt auch eigene Namen/Symbole
+
 ## 1.0.0 – erste Release-Version (29.11.2026)
 
 Ein modulares Anpassungs-System für das Galaxy A18 5G (Android 17 / One UI 9), ganz ohne Root.

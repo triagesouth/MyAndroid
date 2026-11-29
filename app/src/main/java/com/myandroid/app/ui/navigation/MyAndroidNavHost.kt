@@ -154,6 +154,10 @@ fun MyAndroidNavHost(
                 onShowLabels = { scope.launch { settingsRepo.setShowLabels(it) } },
                 onClockChange = { scope.launch { settingsRepo.setClock(it) } },
                 onAutoAddChange = { scope.launch { settingsRepo.setAutoAddNewApps(it) } },
+                onDockStyle = { scope.launch { settingsRepo.setDockStyle(it) } },
+                onDrawerAsList = { scope.launch { settingsRepo.setDrawerAsList(it) } },
+                iconPacks = remember { app.appRepository.iconPacks.installedPacks() },
+                onIconPack = { scope.launch { settingsRepo.setIconPack(it) } },
                 onFillHome = {
                     scope.launch {
                         // Alle installierten Apps (außer denen im Dock) auf den Startbildschirm legen.
@@ -178,8 +182,9 @@ fun MyAndroidNavHost(
         composable(Routes.WIDGETS) {
             WidgetsScreen(
                 settings = settings,
-                onCalendarChange = { scope.launch { settingsRepo.setCalendarWidget(it) } },
-                onWeatherChange = { scope.launch { settingsRepo.setWeatherWidget(it) } },
+                onWidgetChange = { id, on -> scope.launch { settingsRepo.setWidget(id, on) } },
+                onWeatherPlace = { scope.launch { settingsRepo.setWeatherPlace(it) } },
+                onWorldZone = { scope.launch { settingsRepo.setWorldClockZone(it) } },
                 onBack = back,
             )
         }

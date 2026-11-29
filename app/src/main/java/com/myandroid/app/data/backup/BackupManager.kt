@@ -2,6 +2,7 @@ package com.myandroid.app.data.backup
 
 import com.myandroid.app.data.settings.SettingsRepository
 import com.myandroid.app.data.themes.ThemeRepository
+import com.myandroid.app.launcher.AppCustomizationRepository
 import com.myandroid.app.launcher.LauncherLayoutRepository
 import org.json.JSONObject
 
@@ -13,6 +14,7 @@ class BackupManager(
     private val settings: SettingsRepository,
     private val themes: ThemeRepository,
     private val layout: LauncherLayoutRepository,
+    private val customizations: AppCustomizationRepository,
 ) {
     companion object {
         const val FORMAT = "myandroid-backup"
@@ -25,6 +27,7 @@ class BackupManager(
         .put("settings", settings.exportJson())
         .put("themes", themes.exportJson())
         .put("layout", layout.exportJson())
+        .put("appCustomizations", customizations.exportJson())
         .toString(2)
 
     /**
@@ -36,6 +39,7 @@ class BackupManager(
         if (json.optString("format") != FORMAT) return false
         json.optJSONArray("themes")?.let { themes.importJson(it) }
         json.optJSONObject("layout")?.let { layout.importJson(it) }
+        json.optJSONObject("appCustomizations")?.let { customizations.importJson(it) }
         json.optJSONObject("settings")?.let { settings.importJson(it) }
         return true
     }

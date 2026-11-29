@@ -1,15 +1,17 @@
 package com.myandroid.app.ui.launchersetup
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -24,8 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppSettings
+import com.myandroid.app.data.settings.DockStyle
 import com.myandroid.app.data.settings.HomeStyle
 import com.myandroid.app.data.settings.IconStyle
+import com.myandroid.app.launcher.IconPackInfo
 import com.myandroid.app.ui.animations.ChoiceRow
 import com.myandroid.app.ui.components.SettingsCard
 
@@ -37,6 +41,10 @@ fun LauncherLookSection(
     onIconStyle: (IconStyle) -> Unit,
     onIconSize: (Int) -> Unit,
     onShowLabels: (Boolean) -> Unit,
+    onDockStyle: (DockStyle) -> Unit,
+    onDrawerAsList: (Boolean) -> Unit,
+    iconPacks: List<IconPackInfo>,
+    onIconPack: (String?) -> Unit,
 ) {
     SettingsCard {
         ChoiceRow(
@@ -87,5 +95,51 @@ fun LauncherLookSection(
             trailingContent = { Switch(checked = settings.showLabels, onCheckedChange = onShowLabels) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
+
+        ChoiceRow(
+            title = stringResource(R.string.look_dock_style),
+            description = null,
+            options = listOf(
+                DockStyle.GLASS to stringResource(R.string.dock_glass),
+                DockStyle.SOLID to stringResource(R.string.dock_solid),
+                DockStyle.TRANSPARENT to stringResource(R.string.dock_transparent),
+            ),
+            selected = settings.dockStyle,
+            onSelect = onDockStyle,
+        )
+        ChoiceRow(
+            title = stringResource(R.string.look_drawer_view),
+            description = null,
+            options = listOf(
+                false to stringResource(R.string.drawer_view_grid),
+                true to stringResource(R.string.drawer_view_list),
+            ),
+            selected = settings.drawerAsList,
+            onSelect = onDrawerAsList,
+        )
+    }
+
+    // Symbolpakete (Icon Packs) aus dem Play Store
+    SettingsCard {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.icon_pack_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (iconPacks.isEmpty()) R.string.icon_pack_none_installed else R.string.icon_pack_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (iconPacks.isNotEmpty()) {
+            (listOf<IconPackInfo?>(null) + iconPacks).forEach { pack ->
+                ListItem(
+                    headlineContent = { Text(pack?.label ?: stringResource(R.string.icon_pack_off)) },
+                    trailingContent = {
+                        RadioButton(selected = settings.iconPack == pack?.packageName, onClick = { onIconPack(pack?.packageName) })
+                    },
+                    modifier = Modifier.clickable { onIconPack(pack?.packageName) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
     }
 }

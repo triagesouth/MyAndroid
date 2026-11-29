@@ -41,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.ClockConfig
+import com.myandroid.app.data.settings.DockStyle
 import com.myandroid.app.data.settings.HomeStyle
 import com.myandroid.app.data.settings.IconStyle
+import com.myandroid.app.launcher.IconPackInfo
 import com.myandroid.app.launcher.LauncherActivity
 import com.myandroid.app.ui.theme.themedBackground
 
@@ -67,6 +69,10 @@ fun LauncherSetupScreen(
     onClockChange: (ClockConfig) -> Unit,
     onAutoAddChange: (Boolean) -> Unit,
     onFillHome: () -> Unit,
+    onDockStyle: (DockStyle) -> Unit,
+    onDrawerAsList: (Boolean) -> Unit,
+    iconPacks: List<IconPackInfo>,
+    onIconPack: (String?) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -135,7 +141,10 @@ fun LauncherSetupScreen(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp),
             )
-            LauncherLookSection(settings, onHomeStyle, onIconStyle, onIconSize, onShowLabels)
+            LauncherLookSection(
+                settings, onHomeStyle, onIconStyle, onIconSize, onShowLabels,
+                onDockStyle, onDrawerAsList, iconPacks, onIconPack,
+            )
 
             // Apps automatisch auf den Startbildschirm (wie beim iPhone)
             Text(

@@ -45,7 +45,23 @@ class SettingsRepository(context: Context) {
         val CLOCK = stringPreferencesKey("clock")
         val AUTO_ADD_APPS = booleanPreferencesKey("auto_add_apps")
         val CC_HIDDEN = stringPreferencesKey("cc_hidden_tiles")
+        val WORLD_CLOCK_ZONE = stringPreferencesKey("world_clock_zone")
+        val WEATHER_PLACE = stringPreferencesKey("weather_place")
+        val DRAWER_AS_LIST = booleanPreferencesKey("drawer_as_list")
+        val DOCK_STYLE = stringPreferencesKey("dock_style")
+        val ICON_PACK = stringPreferencesKey("icon_pack")
     }
+
+    /** Ein-/Aus-Schalter der Widgets – über ihre ID ansprechbar. */
+    private val widgetKeys = mapOf(
+        "calendar" to Keys.CALENDAR_WIDGET,
+        "weather" to Keys.WEATHER_WIDGET,
+        "battery" to booleanPreferencesKey("battery_widget"),
+        "alarm" to booleanPreferencesKey("alarm_widget"),
+        "music" to booleanPreferencesKey("music_widget"),
+        "storage" to booleanPreferencesKey("storage_widget"),
+        "world_clock" to booleanPreferencesKey("world_clock_widget"),
+    )
 
     private inline fun <reified T : Enum<T>> String?.toEnum(default: T): T =
         this?.let { saved -> enumValues<T>().firstOrNull { it.name == saved } } ?: default
@@ -71,6 +87,16 @@ class SettingsRepository(context: Context) {
                 clock = prefs[Keys.CLOCK]?.let { runCatching { ClockConfig.fromJson(JSONObject(it)) }.getOrNull() }
                     ?: ClockConfig(),
                 autoAddNewApps = prefs[Keys.AUTO_ADD_APPS] ?: true,
+                batteryWidget = prefs[widgetKeys.getValue("battery")] ?: false,
+                alarmWidget = prefs[widgetKeys.getValue("alarm")] ?: false,
+                musicWidget = prefs[widgetKeys.getValue("music")] ?: false,
+                storageWidget = prefs[widgetKeys.getValue("storage")] ?: false,
+                worldClockWidget = prefs[widgetKeys.getValue("world_clock")] ?: false,
+                worldClockZone = prefs[Keys.WORLD_CLOCK_ZONE] ?: "America/New_York",
+                weatherPlace = prefs[Keys.WEATHER_PLACE]?.takeIf { it.isNotBlank() },
+                drawerAsList = prefs[Keys.DRAWER_AS_LIST] ?: false,
+                dockStyle = prefs[Keys.DOCK_STYLE].toEnum(DockStyle.GLASS),
+                iconPack = prefs[Keys.ICON_PACK]?.takeIf { it.isNotBlank() },
                 ccHiddenTiles = prefs[Keys.CC_HIDDEN]?.split('\n')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
             )
         }
@@ -113,6 +139,33 @@ class SettingsRepository(context: Context) {
 
     suspend fun setClock(clock: ClockConfig) {
         dataStore.edit { it[Keys.CLOCK] = clock.toJson().toString() }
+    }
+
+    /** Schaltet ein Widget ein/aus (IDs: calendar, weather, battery, alarm, music, storage, world_clock). */
+    suspend fun setWidget(id: String, enabled: Boolean) {
+        val key = widgetKeys[id] ?: return
+        dataStore.edit { it[key] = enabled }
+    }
+
+    suspend fun setWorldClockZone(zone: String) {
+        dataStore.edit { it[Keys.WORLD_CLOCK_ZONE] = zone }
+    }
+
+    /** Fester Ort fürs Wetter ("Name|Breite|Länge") oder null = Handy-Standort. */
+    suspend fun setWeatherPlace(place: String?) {
+        dataStore.edit { it[Keys.WEATHER_PLACE] = place ?: "" }
+    }
+
+    suspend fun setDrawerAsList(asList: Boolean) {
+        dataStore.edit { it[Keys.DRAWER_AS_LIST] = asList }
+    }
+
+    suspend fun setDockStyle(style: DockStyle) {
+        dataStore.edit { it[Keys.DOCK_STYLE] = style.name }
+    }
+
+    suspend fun setIconPack(packageName: String?) {
+        dataStore.edit { it[Keys.ICON_PACK] = packageName ?: "" }
     }
 
     suspend fun setAutoAddNewApps(enabled: Boolean) {
@@ -174,6 +227,16 @@ class SettingsRepository(context: Context) {
             .put("clock", s.clock.toJson())
             .put("autoAddNewApps", s.autoAddNewApps)
             .put("ccHiddenTiles", s.ccHiddenTiles.joinToString("\n"))
+            .put("batteryWidget", s.batteryWidget)
+            .put("alarmWidget", s.alarmWidget)
+            .put("musicWidget", s.musicWidget)
+            .put("storageWidget", s.storageWidget)
+            .put("worldClockWidget", s.worldClockWidget)
+            .put("worldClockZone", s.worldClockZone)
+            .put("weatherPlace", s.weatherPlace ?: "")
+            .put("drawerAsList", s.drawerAsList)
+            .put("dockStyle", s.dockStyle.name)
+            .put("iconPack", s.iconPack ?: "")
     }
 
     /** Stellt Einstellungen aus einer Sicherung wieder her. Fehlende Werte bleiben, wie sie sind. */
@@ -192,6 +255,15 @@ class SettingsRepository(context: Context) {
             json.optJSONObject("clock")?.let { prefs[Keys.CLOCK] = ClockConfig.fromJson(it).toJson().toString() }
             if (json.has("autoAddNewApps")) prefs[Keys.AUTO_ADD_APPS] = json.getBoolean("autoAddNewApps")
             if (json.has("ccHiddenTiles")) prefs[Keys.CC_HIDDEN] = json.getString("ccHiddenTiles")
+            listOf("battery", "alarm", "music", "storage").forEach { id ->
+                if (json.has("${id}Widget")) prefs[widgetKeys.getValue(id)] = json.getBoolean("${id}Widget")
+            }
+            if (json.has("worldClockWidget")) prefs[widgetKeys.getValue("world_clock")] = json.getBoolean("worldClockWidget")
+            json.optString("worldClockZone").takeIf { it.isNotEmpty() }?.let { prefs[Keys.WORLD_CLOCK_ZONE] = it }
+            if (json.has("weatherPlace")) prefs[Keys.WEATHER_PLACE] = json.getString("weatherPlace")
+            if (json.has("drawerAsList")) prefs[Keys.DRAWER_AS_LIST] = json.getBoolean("drawerAsList")
+            json.optString("dockStyle").takeIf { it.isNotEmpty() }?.let { prefs[Keys.DOCK_STYLE] = it }
+            if (json.has("iconPack")) prefs[Keys.ICON_PACK] = json.getString("iconPack")
         }
     }
 }

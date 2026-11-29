@@ -56,10 +56,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.data.settings.ClockConfig
+import com.myandroid.app.data.settings.DockStyle
 import com.myandroid.app.data.settings.HomeStyle
 import com.myandroid.app.engine.theme.IconShape
 import com.myandroid.app.launcher.LauncherApp
 import com.myandroid.app.ui.theme.LocalAnimationScale
+import com.myandroid.app.ui.theme.opaqueSurfaceColor
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
@@ -91,6 +93,7 @@ fun HomeScreen(
     /** Finger losgelassen: App-Liste öffnen oder zurückfallen lassen. */
     onDrawerRelease: () -> Unit,
     homeStyle: HomeStyle,
+    dockStyle: DockStyle,
     clock: ClockConfig,
     entranceKey: Int,
     widgets: @Composable () -> Unit,
@@ -172,7 +175,7 @@ fun HomeScreen(
                             .clickable(onClick = actions.openDrawer)
                             .padding(6.dp),
                     )
-                    Box(Modifier.entranceZoom(entrance)) { Dock(dock, iconShape, actions, drag, glass = false) }
+                    Box(Modifier.entranceZoom(entrance)) { Dock(dock, iconShape, actions, drag, dockStyle) }
                 }
 
                 HomeStyle.IOS -> {
@@ -196,7 +199,7 @@ fun HomeScreen(
                             .entranceZoom(entrance),
                     )
                     Spacer(Modifier.height(10.dp))
-                    Box(Modifier.entranceZoom(entrance)) { Dock(dock, iconShape, actions, drag, glass = true) }
+                    Box(Modifier.entranceZoom(entrance)) { Dock(dock, iconShape, actions, drag, dockStyle) }
                 }
             }
         }
@@ -453,20 +456,24 @@ private fun HomeFolderTile(
 }
 
 @Composable
-private fun Dock(dock: List<LauncherApp>, iconShape: IconShape, actions: LauncherActions, drag: DragState, glass: Boolean) {
+private fun Dock(dock: List<LauncherApp>, iconShape: IconShape, actions: LauncherActions, drag: DragState, style: DockStyle) {
     val hovered = drag.hoverTarget == DropTargets.DOCK
+    val glass = style == DockStyle.GLASS
     val shape = if (glass) RoundedCornerShape(32.dp) else MaterialTheme.shapes.extraLarge
+    val solidColor = opaqueSurfaceColor().copy(alpha = 0.92f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .dropTarget(DropTargets.DOCK, drag)
             .then(
-                if (glass) {
-                    Modifier.glass(shape)
-                } else {
-                    Modifier
+                when (style) {
+                    DockStyle.GLASS -> Modifier.glass(shape)
+                    DockStyle.SOLID -> Modifier
                         .clip(shape)
-                        .background(Color.White.copy(alpha = if (hovered) 0.32f else 0.16f))
+                        .background(solidColor)
+                    DockStyle.TRANSPARENT -> Modifier
+                        .clip(shape)
+                        .background(Color.White.copy(alpha = if (hovered) 0.2f else 0f))
                 },
             )
             .then(if (glass && hovered) Modifier.background(Color.White.copy(alpha = 0.14f)) else Modifier)

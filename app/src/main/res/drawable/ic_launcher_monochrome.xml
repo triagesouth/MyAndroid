@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einfarbige Version für "getönte" Symbole (Android 13+). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF000000" android:pathData="M39,33h12a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#FF000000" android:pathData="M63,33h6a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-6a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#FF000000" android:pathData="M39,61h12a6,6 0,0 1,6 6v6a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-6a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#FF000000" android:pathData="M63,61h6a6,6 0,0 1,6 6v6a6,6 0,0 1,-6 6h-6a6,6 0,0 1,-6 -6v-6a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#FF000000" android:pathData="M78,24 L80,29 L85,31 L80,33 L78,38 L76,33 L71,31 L76,29 Z" />
+</vector>

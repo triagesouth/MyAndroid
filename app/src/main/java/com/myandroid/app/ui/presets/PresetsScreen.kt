@@ -112,6 +112,42 @@ val lookPresets = listOf(
         homeStyle = HomeStyle.CLASSIC, animationScale = 0.6f, appOpenAnimation = AppOpenAnimation.SYSTEM,
         clock = ClockConfig(ClockAlign.CENTER, ClockFont.SERIF, 300, 88, ClockColor.WHITE, ClockDate.BELOW),
     ),
+    LookPreset(
+        "oled", R.string.preset_oled, R.string.preset_oled_desc,
+        themeId = "oled", iconStyle = IconStyle.ORIGINAL, iconSizeDp = 56, showLabels = true,
+        homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig(ClockAlign.CENTER, ClockFont.SYSTEM, 200, 110, ClockColor.WHITE, ClockDate.ABOVE),
+    ),
+    LookPreset(
+        "sunset", R.string.preset_sunset, R.string.preset_sunset_desc,
+        themeId = "sunset", iconStyle = IconStyle.TINTED, iconSizeDp = 58, showLabels = true,
+        homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig(ClockAlign.CENTER, ClockFont.SYSTEM, 600, 96, ClockColor.ACCENT, ClockDate.ABOVE),
+    ),
+    LookPreset(
+        "forest", R.string.preset_forest, R.string.preset_forest_desc,
+        themeId = "forest", iconStyle = IconStyle.ORIGINAL, iconSizeDp = 56, showLabels = true,
+        homeStyle = HomeStyle.CLASSIC, animationScale = 1f, appOpenAnimation = AppOpenAnimation.REVEAL,
+        clock = ClockConfig(ClockAlign.LEFT, ClockFont.SERIF, 400, 80, ClockColor.WHITE, ClockDate.BELOW),
+    ),
+    LookPreset(
+        "nord", R.string.preset_nord, R.string.preset_nord_desc,
+        themeId = "nord", iconStyle = IconStyle.MONO, iconSizeDp = 54, showLabels = true,
+        homeStyle = HomeStyle.CLASSIC, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig(ClockAlign.CENTER, ClockFont.CONDENSED, 300, 100, ClockColor.WHITE, ClockDate.BELOW),
+    ),
+    LookPreset(
+        "pastel", R.string.preset_pastel, R.string.preset_pastel_desc,
+        themeId = "pastel", iconStyle = IconStyle.TINTED, iconSizeDp = 60, showLabels = true,
+        homeStyle = HomeStyle.IOS, animationScale = 1.5f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig(ClockAlign.CENTER, ClockFont.SYSTEM, 700, 90, ClockColor.ACCENT, ClockDate.ABOVE),
+    ),
+    LookPreset(
+        "neon", R.string.preset_neon, R.string.preset_neon_desc,
+        themeId = "neon", iconStyle = IconStyle.TINTED, iconSizeDp = 56, showLabels = false,
+        homeStyle = HomeStyle.IOS, animationScale = 0.6f, appOpenAnimation = AppOpenAnimation.REVEAL,
+        clock = ClockConfig(ClockAlign.CENTER, ClockFont.MONO, 700, 84, ClockColor.ACCENT, ClockDate.BELOW),
+    ),
 )
 
 private fun LookPreset.matches(s: AppSettings) =

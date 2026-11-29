@@ -60,6 +60,7 @@ import com.myandroid.app.launcher.ui.DragState
 import com.myandroid.app.launcher.ui.DropResult
 import com.myandroid.app.launcher.ui.DropTargets
 import com.myandroid.app.launcher.ui.DropZone
+import com.myandroid.app.launcher.ui.EditAppDialog
 import com.myandroid.app.launcher.ui.FolderNameDialog
 import com.myandroid.app.launcher.ui.FolderOverlay
 import com.myandroid.app.launcher.ui.FolderPickerDialog
@@ -101,6 +102,9 @@ class LauncherActivity : ComponentActivity() {
     private var nameDialog by mutableStateOf<NameDialog?>(null)
     private var controlCenterOpen by mutableStateOf(false)
 
+    /** App, deren Name/Symbol gerade bearbeitet wird. */
+    private var editingApp by mutableStateOf<LauncherApp?>(null)
+
     /** Zählt hoch, wann immer der Startbildschirm wieder erscheint → Einflug-Animation. */
     private var entranceKey by mutableIntStateOf(0)
 
@@ -122,6 +126,7 @@ class LauncherActivity : ComponentActivity() {
             val layout: LauncherLayout? by layoutRepo.layout.collectAsState(initial = null)
             val data by myApp.appRepository.data.collectAsState()
             val customThemes by myApp.themeRepository.customThemes.collectAsState(initial = emptyList())
+            val customizations by myApp.customizationRepository.customizations.collectAsState(initial = emptyMap())
             val current = settings ?: return@setContent
 
             val darkTheme = when (current.themeMode) {
@@ -132,7 +137,11 @@ class LauncherActivity : ComponentActivity() {
             val spec = resolveTheme(current.activeThemeId, customThemes)
 
             // Gespeicherte App-Namen in echte Apps übersetzen. Gelöschte Apps fallen einfach weg.
-            val apps = data?.apps.orEmpty()
+            // Private Apps erscheinen nur im Tab "Privat" (nie auf dem Startbildschirm).
+            val allLoaded = data?.apps.orEmpty()
+            val apps = allLoaded.filter { it.profile != AppProfile.PRIVATE }
+            val workApps = apps.filter { it.profile == AppProfile.WORK }
+            val privateApps = allLoaded.filter { it.profile == AppProfile.PRIVATE }
             val byKey = remember(apps) { apps.associateBy { it.key } }
             val defaultFolderName = stringResource(R.string.folder_default_name)
 
@@ -258,6 +267,7 @@ class LauncherActivity : ComponentActivity() {
                 },
                 appSettings = { app -> myApp.appRepository.openAppSettings(app) },
                 uninstall = { app -> myApp.appRepository.uninstall(app) },
+                editApp = { app -> editingApp = app },
             )
 
             val onDrop: (DropResult) -> Unit = { result -> handleDrop(result, dockKeys, defaultFolderName) }
@@ -281,14 +291,11 @@ class LauncherActivity : ComponentActivity() {
                         onDrawerDrag = dragDrawer,
                         onDrawerRelease = releaseDrawer,
                         homeStyle = current.homeStyle,
+                        dockStyle = current.dockStyle,
                         clock = current.clock,
                         entranceKey = entranceKey,
                         widgets = {
-                            HomeWidgets(
-                                showCalendar = current.calendarWidget,
-                                showWeather = current.weatherWidget,
-                                modifier = Modifier.padding(horizontal = 8.dp),
-                            )
+                            HomeWidgets(settings = current, modifier = Modifier.padding(horizontal = 8.dp))
                         },
                     )
 
@@ -318,6 +325,13 @@ class LauncherActivity : ComponentActivity() {
                             suggestions = suggestions,
                             onHandleDrag = dragDrawer,
                             onHandleRelease = releaseDrawer,
+                            workApps = workApps,
+                            privateApps = privateApps,
+                            privateSpace = data?.privateSpace,
+                            onPrivateLocked = { locked ->
+                                data?.privateSpace?.let { myApp.appRepository.setPrivateSpaceLocked(it, locked) }
+                            },
+                            asList = current.drawerAsList,
                             modifier = Modifier.graphicsLayer {
                                 val p = drawerProgress.value
                                 translationY = (1f - p) * size.height * 0.6f
@@ -387,6 +401,20 @@ class LauncherActivity : ComponentActivity() {
                                 nameDialog = NameDialog.NewFolder(picker.app, picker.scope)
                             },
                             onDismiss = { folderPicker = null },
+                        )
+                    }
+
+                    editingApp?.let { app ->
+                        EditAppDialog(
+                            app = app,
+                            current = customizations[app.key],
+                            repository = myApp.appRepository,
+                            activeIconPack = current.iconPack,
+                            onSave = { custom ->
+                                editingApp = null
+                                lifecycleScope.launch { myApp.customizationRepository.set(app.key, custom) }
+                            },
+                            onDismiss = { editingApp = null },
                         )
                     }
 
@@ -553,6 +581,7 @@ class LauncherActivity : ComponentActivity() {
         folderPicker = null
         nameDialog = null
         controlCenterOpen = false
+        editingApp = null
         drag.cancel()
     }
 

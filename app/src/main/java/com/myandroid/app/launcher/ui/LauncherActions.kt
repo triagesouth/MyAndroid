@@ -49,11 +49,14 @@ class LauncherActions(
     val removeFromFolder: (LauncherApp, HomeEntry.Folder) -> Unit,
     val appSettings: (LauncherApp) -> Unit,
     val uninstall: (LauncherApp) -> Unit,
+    /** Name und Symbol der App ändern. */
+    val editApp: (LauncherApp) -> Unit,
 )
 
 /** Die Menüpunkte, die es für jede App gibt: Einstellungen und (wenn möglich) Deinstallieren. */
 @Composable
 fun commonAppMenu(app: LauncherApp, actions: LauncherActions): List<AppMenuAction> = buildList {
+    add(AppMenuAction(stringResource(R.string.menu_edit_app)) { actions.editApp(app) })
     add(AppMenuAction(stringResource(R.string.menu_app_settings)) { actions.appSettings(app) })
     if (!app.isSystemApp) {
         add(AppMenuAction(stringResource(R.string.menu_uninstall)) { actions.uninstall(app) })
