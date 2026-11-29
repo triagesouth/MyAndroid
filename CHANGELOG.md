@@ -1,5 +1,14 @@
 # MyAndroid – Versionen
 
+## 1.3.0 (29.11.2026)
+
+- Neuer Symbol-Stil „Glas“: durchscheinend, heller Rand, Glanzfleck
+- Symbol-Animation: Federn beim Antippen oder zusätzlich Lichtschimmer
+- Alle Karten und Knöpfe federn beim Drücken
+- Feinschliff: eigene Symbol-Form, Spalten (3–6) für Startbildschirm und App-Liste, Doppeltipp-Aktion,
+  Hintergrund abdunkeln, Suchleiste/Seitenpunkte/Namensschatten/Vibration an/aus
+- Apps ausblenden und wieder einblenden
+
 ## 1.2.0 (29.11.2026)
 
 - Wischen: ein kurzer Wisch oder Schwung öffnet/schließt die App-Liste; in der Liste ganz oben nach unten ziehen schließt sie

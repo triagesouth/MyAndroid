@@ -26,6 +26,8 @@ enum class IconStyle {
     TINTED,
     /** Alle Symbole weiß auf mattem Glas. */
     MONO,
+    /** Klares Glas mit Glanz – wie gläserne Symbole. */
+    GLASS,
 }
 
 /** Aufbau des Startbildschirms. */
@@ -77,6 +79,8 @@ data class AppSettings(
     val dockStyle: DockStyle = DockStyle.GLASS,
     /** Installiertes Symbolpaket (Paketname) – null = keins. */
     val iconPack: String? = null,
+    /** Feinschliff: Spalten, Form, Vibration, Doppeltipp, ausgeblendete Apps … */
+    val extras: LauncherExtras = LauncherExtras(),
 )
 
 /** Wie das Dock unten aussieht. */

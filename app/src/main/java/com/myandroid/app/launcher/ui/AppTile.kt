@@ -1,8 +1,13 @@
 package com.myandroid.app.launcher.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
@@ -31,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.myandroid.app.data.settings.IconAnimation
 import com.myandroid.app.engine.theme.IconShape
 import com.myandroid.app.launcher.LauncherApp
 
@@ -63,27 +71,46 @@ fun GridTile(
     bounds: BoundsHolder? = null,
     icon: @Composable () -> Unit,
 ) {
+    // Beim Drücken federt das Symbol leicht ein (wenn die Animation an ist).
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bounce = LocalIconAnimation.current != IconAnimation.NONE
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && bounce) 0.86f else 1f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium),
+        label = "press",
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .then(
                 if (onLongClick != null) {
-                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                    Modifier.combinedClickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
                 } else {
-                    Modifier.clickable(onClick = onClick)
+                    Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)
                 },
             )
             .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(if (bounds != null) Modifier.trackBounds(bounds) else Modifier) { icon() }
+        Box(
+            (if (bounds != null) Modifier.trackBounds(bounds) else Modifier).graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            },
+        ) { icon() }
         // Auf dem Startbildschirm kann man die Namen ausblenden (Einstellung "Namen anzeigen").
         if (onWallpaper && !LocalShowLabels.current) return@Column
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
-            style = if (onWallpaper) {
+            style = if (onWallpaper && LocalLabelShadow.current) {
                 MaterialTheme.typography.labelMedium.merge(TextStyle(shadow = wallpaperTextShadow))
             } else {
                 MaterialTheme.typography.labelMedium

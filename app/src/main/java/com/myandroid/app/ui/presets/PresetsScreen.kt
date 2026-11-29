@@ -59,6 +59,7 @@ import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.engine.theme.ThemeEngine
 import com.myandroid.app.launcher.ui.toShape
 import com.myandroid.app.ui.components.SettingsScaffold
+import com.myandroid.app.ui.components.springClick
 import com.myandroid.app.ui.theme.LocalDarkTheme
 import com.myandroid.app.ui.theme.opaqueSurfaceColor
 
@@ -92,7 +93,7 @@ val lookPresets = listOf(
     ),
     LookPreset(
         "clear_glass", R.string.preset_glass, R.string.preset_glass_desc,
-        themeId = "glass", iconStyle = IconStyle.MONO, iconSizeDp = 60, showLabels = true,
+        themeId = "glass", iconStyle = IconStyle.GLASS, iconSizeDp = 60, showLabels = true,
         homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
         clock = ClockConfig(ClockAlign.CENTER, ClockFont.CONDENSED, 200, 110, ClockColor.ACCENT, ClockDate.ABOVE),
     ),
@@ -247,7 +248,7 @@ private fun OrganizeCard(mode: OrganizeMode, icon: androidx.compose.ui.graphics.
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick)
+            .springClick(onClick = onClick)
             .padding(16.dp),
     ) {
         Box(
@@ -283,7 +284,7 @@ private fun PresetCard(preset: LookPreset, active: Boolean, onClick: () -> Unit)
     Column(
         modifier = Modifier
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .springClick(onClick = onClick)
             .padding(4.dp),
     ) {
         Box(
@@ -380,6 +381,7 @@ private fun MiniIcon(style: IconStyle, color: Color, accent: Color, shape: andro
         IconStyle.ORIGINAL -> color to Color.White.copy(alpha = 0.9f)
         IconStyle.TINTED -> Color(0xFF1C1C1E) to accent
         IconStyle.MONO -> Color.White.copy(alpha = 0.22f) to Color.White
+        IconStyle.GLASS -> Color.White.copy(alpha = 0.3f) to Color.White
     }
     Box(
         Modifier

@@ -260,7 +260,7 @@ fun AppDrawer(
             }
 
             else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(if (asList) 1 else 4),
+                columns = GridCells.Fixed(if (asList) 1 else LocalDrawerColumns.current),
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(pullToClose),

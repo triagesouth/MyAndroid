@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
+import com.myandroid.app.ui.components.springClick
 import com.myandroid.app.ui.navigation.Routes
 import com.myandroid.app.ui.theme.themedBackground
 
@@ -97,7 +98,7 @@ fun DashboardScreen(
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
                     .background(MaterialTheme.colorScheme.primaryContainer)
-                    .clickable { onOpen(Routes.THEMES) }
+                    .springClick(0.97f) { onOpen(Routes.THEMES) }
                     .padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -146,7 +147,7 @@ private fun ModuleTile(module: Module, onClick: () -> Unit) {
             .height(118.dp)
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick)
+            .springClick(onClick = onClick)
             .padding(16.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {

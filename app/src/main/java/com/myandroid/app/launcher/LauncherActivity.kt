@@ -11,14 +11,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -49,6 +57,8 @@ import com.myandroid.app.MyAndroidApplication
 import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppOpenAnimation
 import com.myandroid.app.data.settings.AppSettings
+import com.myandroid.app.data.settings.DoubleTapAction
+import com.myandroid.app.data.settings.IconAnimation
 import com.myandroid.app.data.settings.ThemeMode
 import com.myandroid.app.data.themes.resolveTheme
 import com.myandroid.app.launcher.controlcenter.ControlCenter
@@ -69,9 +79,17 @@ import com.myandroid.app.launcher.ui.HomeEntry
 import com.myandroid.app.launcher.ui.HomeScreen
 import com.myandroid.app.launcher.ui.HomeWidgets
 import com.myandroid.app.launcher.ui.LauncherActions
+import com.myandroid.app.launcher.ui.LocalDrawerColumns
+import com.myandroid.app.launcher.ui.LocalHaptics
+import com.myandroid.app.launcher.ui.LocalHomeColumns
+import com.myandroid.app.launcher.ui.LocalIconAnimation
 import com.myandroid.app.launcher.ui.LocalIconSize
 import com.myandroid.app.launcher.ui.LocalIconStyle
+import com.myandroid.app.launcher.ui.LocalLabelShadow
+import com.myandroid.app.launcher.ui.LocalShinePhase
 import com.myandroid.app.launcher.ui.LocalShowLabels
+import com.myandroid.app.launcher.ui.LocalShowPageDots
+import com.myandroid.app.launcher.ui.LocalShowSearchPill
 import com.myandroid.app.ui.theme.MyAndroidTheme
 import com.myandroid.app.ui.theme.themedTween
 import kotlin.math.roundToInt
@@ -129,17 +147,33 @@ class LauncherActivity : ComponentActivity() {
             val customizations by myApp.customizationRepository.customizations.collectAsState(initial = emptyMap())
             val current = settings ?: return@setContent
 
+            // Lichtschimmer-Takt: EIN gemeinsamer Takt für alle Symbole (nur wenn eingeschaltet).
+            val shinePhase = if (current.extras.iconAnimation == IconAnimation.SHINE && current.animationScale > 0f) {
+                rememberInfiniteTransition(label = "shine").animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart),
+                    label = "shinePhase",
+                )
+            } else {
+                null
+            }
+
             val darkTheme = when (current.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
             val spec = resolveTheme(current.activeThemeId, customThemes)
+            val iconShape = current.extras.iconShapeOverride ?: spec.iconShape
 
             // Gespeicherte App-Namen in echte Apps übersetzen. Gelöschte Apps fallen einfach weg.
             // Private Apps erscheinen nur im Tab "Privat" (nie auf dem Startbildschirm).
             val allLoaded = data?.apps.orEmpty()
-            val apps = allLoaded.filter { it.profile != AppProfile.PRIVATE }
+            val extras = current.extras
+            // Ausgeblendete Apps erscheinen nirgends – nur noch in der Suche.
+            val searchableApps = allLoaded.filter { it.profile != AppProfile.PRIVATE }
+            val apps = searchableApps.filter { it.key !in extras.hiddenApps }
             val workApps = apps.filter { it.profile == AppProfile.WORK }
             val privateApps = allLoaded.filter { it.profile == AppProfile.PRIVATE }
             val byKey = remember(apps) { apps.associateBy { it.key } }
@@ -272,6 +306,9 @@ class LauncherActivity : ComponentActivity() {
                 },
                 appSettings = { app -> myApp.appRepository.openAppSettings(app) },
                 uninstall = { app -> myApp.appRepository.uninstall(app) },
+                hideApp = { app ->
+                    lifecycleScope.launch { myApp.settingsRepository.updateExtras { it.copy(hiddenApps = it.hiddenApps + app.key) } }
+                },
                 editApp = { app -> editingApp = app },
             )
 
@@ -283,18 +320,38 @@ class LauncherActivity : ComponentActivity() {
                   LocalIconStyle provides current.iconStyle,
                   LocalIconSize provides current.iconSizeDp.dp,
                   LocalShowLabels provides current.showLabels,
+                  LocalHomeColumns provides extras.homeColumns,
+                  LocalDrawerColumns provides extras.drawerColumns,
+                  LocalShowSearchPill provides extras.showSearchPill,
+                  LocalShowPageDots provides extras.showPageDots,
+                  LocalLabelShadow provides extras.labelShadow,
+                  LocalHaptics provides extras.haptics,
+                  LocalIconAnimation provides extras.iconAnimation,
+                  LocalShinePhase provides shinePhase,
               ) {
                 Box(Modifier.fillMaxSize()) {
+                    // Hintergrundbild abdunkeln (für bessere Lesbarkeit)
+                    if (extras.wallpaperDim > 0f) {
+                        Box(Modifier.fillMaxSize().background(ComposeColor.Black.copy(alpha = extras.wallpaperDim)))
+                    }
                     HomeScreen(
                         entries = homeEntries,
                         dock = dockApps,
-                        iconShape = spec.iconShape,
+                        iconShape = iconShape,
                         actions = actions,
                         drag = drag,
                         onDrop = onDrop,
                         onOpenControlCenter = { controlCenterOpen = true },
                         onDrawerDrag = dragDrawer,
                         onDrawerRelease = releaseDrawer,
+                        onDoubleTap = {
+                            when (current.extras.doubleTap) {
+                                DoubleTapAction.CONTROL_CENTER -> controlCenterOpen = true
+                                DoubleTapAction.APP_LIST -> drawerOpen = true
+                                DoubleTapAction.MY_ANDROID -> openMyAndroid()
+                                DoubleTapAction.NONE -> Unit
+                            }
+                        },
                         homeStyle = current.homeStyle,
                         dockStyle = current.dockStyle,
                         clock = current.clock,
@@ -321,8 +378,8 @@ class LauncherActivity : ComponentActivity() {
                     if (drawerVisible) {
                         AppDrawer(
                             entries = drawerEntries,
-                            allApps = apps,
-                            iconShape = spec.iconShape,
+                            allApps = searchableApps,
+                            iconShape = iconShape,
                             actions = actions,
                             drag = drag,
                             onDrop = onDrop,
@@ -357,7 +414,7 @@ class LauncherActivity : ComponentActivity() {
                         if (folder != null) {
                             FolderOverlay(
                                 folder = folder,
-                                iconShape = spec.iconShape,
+                                iconShape = iconShape,
                                 actions = actions,
                                 onClose = { openFolderId = null },
                             )
@@ -370,7 +427,7 @@ class LauncherActivity : ComponentActivity() {
                         AppIcon(
                             app = app,
                             size = 60.dp,
-                            shape = spec.iconShape,
+                            shape = iconShape,
                             modifier = Modifier
                                 .offset {
                                     IntOffset(

@@ -71,7 +71,6 @@ import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val HOME_COLUMNS = 4
 
 /**
  * Der Startbildschirm – in zwei Stilen:
@@ -101,6 +100,8 @@ fun HomeScreen(
     clock: ClockConfig,
     entranceKey: Int,
     widgets: @Composable () -> Unit,
+    /** Doppeltipp auf eine freie Stelle */
+    onDoubleTap: () -> Unit = {},
 ) {
     val swipeThresholdPx = with(LocalDensity.current) { 40.dp.toPx() }
     val entrance = rememberEntranceAnimation(entranceKey)
@@ -146,7 +147,10 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    detectTapGestures(onLongPress = { actions.openMyAndroid() })
+                    detectTapGestures(
+                        onLongPress = { actions.openMyAndroid() },
+                        onDoubleTap = { onDoubleTap() },
+                    )
                 },
         )
 
@@ -202,13 +206,15 @@ fun HomeScreen(
                             .weight(1f)
                             .entranceZoom(entrance),
                     )
-                    SearchPill(
-                        onClick = actions.openDrawer,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .entranceZoom(entrance),
-                    )
-                    Spacer(Modifier.height(10.dp))
+                    if (LocalShowSearchPill.current) {
+                        SearchPill(
+                            onClick = actions.openDrawer,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .entranceZoom(entrance),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
                     Box(Modifier.entranceZoom(entrance)) { Dock(dock, iconShape, actions, drag, dockStyle) }
                 }
             }
@@ -234,7 +240,7 @@ private fun HomePages(
         val rowHeight = LocalIconSize.current + (if (LocalShowLabels.current) 38.dp else 20.dp)
         val dotsHeight = 18.dp
         val rows = ((maxHeight - dotsHeight) / rowHeight).toInt().coerceIn(1, 7)
-        val pageSize = rows * HOME_COLUMNS
+        val pageSize = rows * LocalHomeColumns.current
         val pages = remember(entries, pageSize) { entries.chunked(pageSize).ifEmpty { listOf(emptyList()) } }
         val pagerState = rememberPagerState { pages.size }
 
@@ -248,7 +254,7 @@ private fun HomePages(
             ) { page ->
                 HomeGrid(pages.getOrElse(page) { emptyList() }, iconShape, actions, drag, onDrop)
             }
-            if (pages.size > 1) {
+            if (pages.size > 1 && LocalShowPageDots.current) {
                 PageDots(
                     count = pages.size,
                     current = pagerState.currentPage,
@@ -358,7 +364,8 @@ private fun HomeGrid(
     onDrop: (DropResult) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        entries.chunked(HOME_COLUMNS).forEach { row ->
+        val columns = LocalHomeColumns.current
+        entries.chunked(columns).forEach { row ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 row.forEach { entry ->
                     when (entry) {
@@ -367,7 +374,7 @@ private fun HomeGrid(
                     }
                 }
                 // Leere Plätze auffüllen, damit die letzte Reihe links bündig bleibt.
-                repeat(HOME_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -180,6 +182,13 @@ fun MyAndroidNavHost(
                 onDrawerAsList = { scope.launch { settingsRepo.setDrawerAsList(it) } },
                 iconPacks = remember { app.appRepository.iconPacks.installedPacks() },
                 onIconPack = { scope.launch { settingsRepo.setIconPack(it) } },
+                onExtras = { change -> scope.launch { settingsRepo.updateExtras(change) } },
+                hiddenApps = run {
+                    val data by app.appRepository.data.collectAsState()
+                    data?.apps.orEmpty()
+                        .filter { it.key in settings.extras.hiddenApps }
+                        .map { it.key to it.label }
+                },
                 onFillHome = {
                     scope.launch {
                         // Alle installierten Apps (außer denen im Dock) auf den Startbildschirm legen.

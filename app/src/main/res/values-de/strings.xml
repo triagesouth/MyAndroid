@@ -359,4 +359,26 @@
     <string name="cat_info">Info &amp; Geld</string>
     <string name="cat_tools">Werkzeuge</string>
     <string name="cat_other">Sonstiges</string>
+
+    <!-- Version 1.3 -->
+    <string name="icon_style_glass">Glas</string>
+    <string name="menu_hide_app">Ausblenden</string>
+    <string name="extras_title">Feinschliff</string>
+    <string name="extras_icon_shape">Symbol-Form</string>
+    <string name="extras_shape_theme">Theme</string>
+    <string name="extras_icon_anim">Symbol-Animation</string>
+    <string name="extras_anim_bounce">Federn</string>
+    <string name="extras_anim_shine">Schimmern</string>
+    <string name="extras_home_columns">Spalten Startbildschirm</string>
+    <string name="extras_drawer_columns">Spalten App-Liste</string>
+    <string name="extras_double_tap">Doppeltipp</string>
+    <string name="extras_dt_cc">Control</string>
+    <string name="extras_dt_apps">Apps</string>
+    <string name="extras_dim">Hintergrund abdunkeln</string>
+    <string name="extras_search_pill">Suchleiste</string>
+    <string name="extras_page_dots">Seitenpunkte</string>
+    <string name="extras_label_shadow">Schatten unter Namen</string>
+    <string name="extras_haptics">Vibration</string>
+    <string name="extras_hidden_apps">Ausgeblendete Apps</string>
+    <string name="extras_unhide">Einblenden</string>
 </resources>

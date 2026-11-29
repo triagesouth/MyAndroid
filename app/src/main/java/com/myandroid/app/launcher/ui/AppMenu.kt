@@ -34,10 +34,11 @@ fun AppWithMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
-    val control = remember {
+    val hapticsOn = LocalHaptics.current
+    val control = remember(hapticsOn) {
         MenuControl(
             open = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (hapticsOn) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 open = true
             },
             close = { open = false },

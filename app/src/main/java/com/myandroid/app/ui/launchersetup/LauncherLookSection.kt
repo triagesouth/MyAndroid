@@ -64,6 +64,7 @@ fun LauncherLookSection(
                 IconStyle.ORIGINAL to stringResource(R.string.icon_style_original),
                 IconStyle.TINTED to stringResource(R.string.icon_style_tinted),
                 IconStyle.MONO to stringResource(R.string.icon_style_mono),
+                IconStyle.GLASS to stringResource(R.string.icon_style_glass),
             ),
             selected = settings.iconStyle,
             onSelect = onIconStyle,

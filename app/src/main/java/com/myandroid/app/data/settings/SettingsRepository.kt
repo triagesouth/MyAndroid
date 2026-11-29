@@ -50,6 +50,7 @@ class SettingsRepository(context: Context) {
         val DRAWER_AS_LIST = booleanPreferencesKey("drawer_as_list")
         val DOCK_STYLE = stringPreferencesKey("dock_style")
         val ICON_PACK = stringPreferencesKey("icon_pack")
+        val EXTRAS = stringPreferencesKey("launcher_extras")
     }
 
     /** Ein-/Aus-Schalter der Widgets – über ihre ID ansprechbar. */
@@ -97,6 +98,8 @@ class SettingsRepository(context: Context) {
                 drawerAsList = prefs[Keys.DRAWER_AS_LIST] ?: false,
                 dockStyle = prefs[Keys.DOCK_STYLE].toEnum(DockStyle.GLASS),
                 iconPack = prefs[Keys.ICON_PACK]?.takeIf { it.isNotBlank() },
+                extras = prefs[Keys.EXTRAS]?.let { runCatching { LauncherExtras.fromJson(JSONObject(it)) }.getOrNull() }
+                    ?: LauncherExtras(),
                 ccHiddenTiles = prefs[Keys.CC_HIDDEN]?.split('\n')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
             )
         }
@@ -162,6 +165,15 @@ class SettingsRepository(context: Context) {
 
     suspend fun setDockStyle(style: DockStyle) {
         dataStore.edit { it[Keys.DOCK_STYLE] = style.name }
+    }
+
+    /** Ändert die Feinschliff-Einstellungen (liest die aktuellen, lässt [change] sie anpassen). */
+    suspend fun updateExtras(change: (LauncherExtras) -> LauncherExtras) {
+        dataStore.edit { prefs ->
+            val current = prefs[Keys.EXTRAS]?.let { runCatching { LauncherExtras.fromJson(JSONObject(it)) }.getOrNull() }
+                ?: LauncherExtras()
+            prefs[Keys.EXTRAS] = change(current).toJson().toString()
+        }
     }
 
     suspend fun setIconPack(packageName: String?) {
@@ -237,6 +249,7 @@ class SettingsRepository(context: Context) {
             .put("drawerAsList", s.drawerAsList)
             .put("dockStyle", s.dockStyle.name)
             .put("iconPack", s.iconPack ?: "")
+            .put("extras", s.extras.toJson())
     }
 
     /** Stellt Einstellungen aus einer Sicherung wieder her. Fehlende Werte bleiben, wie sie sind. */
@@ -264,6 +277,7 @@ class SettingsRepository(context: Context) {
             if (json.has("drawerAsList")) prefs[Keys.DRAWER_AS_LIST] = json.getBoolean("drawerAsList")
             json.optString("dockStyle").takeIf { it.isNotEmpty() }?.let { prefs[Keys.DOCK_STYLE] = it }
             if (json.has("iconPack")) prefs[Keys.ICON_PACK] = json.getString("iconPack")
+            json.optJSONObject("extras")?.let { prefs[Keys.EXTRAS] = LauncherExtras.fromJson(it).toJson().toString() }
         }
     }
 }

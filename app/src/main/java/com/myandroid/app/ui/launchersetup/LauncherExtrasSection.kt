@@ -1,0 +1,144 @@
+package com.myandroid.app.ui.launchersetup
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.myandroid.app.R
+import com.myandroid.app.data.settings.DoubleTapAction
+import com.myandroid.app.data.settings.IconAnimation
+import com.myandroid.app.data.settings.LauncherExtras
+import com.myandroid.app.engine.theme.IconShape
+import com.myandroid.app.ui.animations.ChoiceRow
+import com.myandroid.app.ui.components.SettingsCard
+
+/**
+ * Feinschliff für den Launcher: Symbol-Form & -Animation, Spalten, Doppeltipp,
+ * Hintergrund abdunkeln, kleine Schalter und ausgeblendete Apps.
+ */
+@Composable
+fun LauncherExtrasSection(
+    extras: LauncherExtras,
+    hiddenApps: List<Pair<String, String>>,
+    onChange: ((LauncherExtras) -> LauncherExtras) -> Unit,
+) {
+    SettingsCard {
+        ChoiceRow(
+            title = stringResource(R.string.extras_icon_shape),
+            description = null,
+            options = listOf(
+                null to stringResource(R.string.extras_shape_theme),
+                IconShape.CIRCLE to "○",
+                IconShape.SQUIRCLE to "◍",
+                IconShape.ROUNDED to "▢",
+                IconShape.SQUARE to "□",
+            ),
+            selected = extras.iconShapeOverride,
+            onSelect = { shape -> onChange { it.copy(iconShapeOverride = shape) } },
+        )
+        ChoiceRow(
+            title = stringResource(R.string.extras_icon_anim),
+            description = null,
+            options = listOf(
+                IconAnimation.NONE to stringResource(R.string.speed_off),
+                IconAnimation.BOUNCE to stringResource(R.string.extras_anim_bounce),
+                IconAnimation.SHINE to stringResource(R.string.extras_anim_shine),
+            ),
+            selected = extras.iconAnimation,
+            onSelect = { anim -> onChange { it.copy(iconAnimation = anim) } },
+        )
+    }
+
+    SettingsCard {
+        ChoiceRow(
+            title = stringResource(R.string.extras_home_columns),
+            description = null,
+            options = (3..6).map { it to it.toString() },
+            selected = extras.homeColumns,
+            onSelect = { n -> onChange { it.copy(homeColumns = n) } },
+        )
+        ChoiceRow(
+            title = stringResource(R.string.extras_drawer_columns),
+            description = null,
+            options = (3..6).map { it to it.toString() },
+            selected = extras.drawerColumns,
+            onSelect = { n -> onChange { it.copy(drawerColumns = n) } },
+        )
+        ChoiceRow(
+            title = stringResource(R.string.extras_double_tap),
+            description = null,
+            options = listOf(
+                DoubleTapAction.NONE to stringResource(R.string.speed_off),
+                DoubleTapAction.CONTROL_CENTER to stringResource(R.string.extras_dt_cc),
+                DoubleTapAction.APP_LIST to stringResource(R.string.extras_dt_apps),
+                DoubleTapAction.MY_ANDROID to stringResource(R.string.app_name),
+            ),
+            selected = extras.doubleTap,
+            onSelect = { action -> onChange { it.copy(doubleTap = action) } },
+        )
+
+        // Abdunkeln: Vorschau beim Schieben, speichern beim Loslassen
+        var dim by remember(extras.wallpaperDim) { mutableFloatStateOf(extras.wallpaperDim) }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text("${stringResource(R.string.extras_dim)}: ${(dim * 100).toInt()} %", style = MaterialTheme.typography.titleMedium)
+            Slider(
+                value = dim,
+                onValueChange = { dim = it },
+                onValueChangeFinished = { onChange { it.copy(wallpaperDim = dim) } },
+                valueRange = 0f..0.7f,
+            )
+        }
+    }
+
+    SettingsCard {
+        SwitchRow(R.string.extras_search_pill, extras.showSearchPill) { v -> onChange { it.copy(showSearchPill = v) } }
+        SwitchRow(R.string.extras_page_dots, extras.showPageDots) { v -> onChange { it.copy(showPageDots = v) } }
+        SwitchRow(R.string.extras_label_shadow, extras.labelShadow) { v -> onChange { it.copy(labelShadow = v) } }
+        SwitchRow(R.string.extras_haptics, extras.haptics) { v -> onChange { it.copy(haptics = v) } }
+    }
+
+    // Ausgeblendete Apps wieder einblenden
+    if (hiddenApps.isNotEmpty()) {
+        SettingsCard {
+            Text(
+                stringResource(R.string.extras_hidden_apps),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp),
+            )
+            hiddenApps.forEach { (key, label) ->
+                ListItem(
+                    headlineContent = { Text(label) },
+                    trailingContent = {
+                        TextButton(onClick = { onChange { it.copy(hiddenApps = it.hiddenApps - key) } }) {
+                            Text(stringResource(R.string.extras_unhide))
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(title)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}

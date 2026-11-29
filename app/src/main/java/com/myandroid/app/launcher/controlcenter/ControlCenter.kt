@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.launcher.ui.rememberClockNow
+import com.myandroid.app.ui.components.springClick
 import java.time.format.DateTimeFormatter
 
 /** Farben des Control Centers: dunkles Glas wie beim iPhone – unabhängig vom Theme. */
@@ -266,7 +267,7 @@ private fun Header(controls: SystemControls, onEdit: () -> Unit) {
                 .size(36.dp)
                 .clip(CircleShape)
                 .background(ButtonColor)
-                .clickable(onClick = onEdit),
+                .springClick(0.9f, onEdit),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.cc_customize), tint = Color.White, modifier = Modifier.size(18.dp))
@@ -292,7 +293,7 @@ private fun RoundButton(icon: ImageVector, color: Color, active: Boolean, onClic
             .size(56.dp)
             .clip(CircleShape)
             .background(if (active) color else ButtonColor)
-            .clickable(onClick = onClick),
+            .springClick(0.9f, onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = Color.White)
@@ -307,7 +308,7 @@ private fun SquareToggle(icon: ImageVector, active: Boolean, accent: Color, modi
             .fillMaxHeight()
             .clip(RoundedCornerShape(22.dp))
             .background(if (active) Color.White else ModuleColor)
-            .clickable(onClick = onClick),
+            .springClick(0.9f, onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = if (active) accent else Color.White, modifier = Modifier.size(26.dp))
@@ -348,7 +349,7 @@ private fun MediaButton(icon: ImageVector, size: Dp, onClick: () -> Unit) {
         tint = Color.White,
         modifier = Modifier
             .clip(CircleShape)
-            .clickable(onClick = onClick)
+            .springClick(0.9f, onClick)
             .padding(6.dp)
             .size(size),
     )
