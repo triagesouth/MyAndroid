@@ -57,4 +57,8 @@ data class AppSettings(
     val homeStyle: HomeStyle = HomeStyle.CLASSIC,
     /** Aussehen der Uhr auf dem Startbildschirm */
     val clock: ClockConfig = ClockConfig(),
+    /** Neu installierte Apps automatisch auf den Startbildschirm legen (wie beim iPhone). */
+    val autoAddNewApps: Boolean = true,
+    /** Kacheln, die im Control Center ausgeblendet sind. */
+    val ccHiddenTiles: Set<String> = emptySet(),
 )

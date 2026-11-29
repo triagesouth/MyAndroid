@@ -34,6 +34,8 @@ data class LauncherLayout(
     val dock: List<String>?,
     /** Ordner in der App-Liste (getrennt von den Ordnern auf dem Startbildschirm). */
     val drawerFolders: List<HomeItem.Folder> = emptyList(),
+    /** Wie oft jede App über MyAndroid geöffnet wurde (für "Vorschläge"). */
+    val launchCounts: Map<String, Int> = emptyMap(),
 ) {
     val folders: List<HomeItem.Folder> get() = home.filterIsInstance<HomeItem.Folder>()
 }
@@ -42,8 +44,8 @@ data class LauncherLayout(
 class LauncherLayoutRepository(context: Context) {
 
     companion object {
-        /** 4 Spalten × 5 Reihen. Ein Ordner belegt einen Platz. */
-        const val MAX_HOME = 20
+        /** Mehrere Seiten wie beim iPhone. Ein Ordner belegt einen Platz. */
+        const val MAX_HOME = 240
         const val MAX_DOCK = 5
     }
 
@@ -57,6 +59,9 @@ class LauncherLayoutRepository(context: Context) {
         val DOCK = stringPreferencesKey("dock")
         /** Ordner in der App-Liste, als JSON gespeichert. */
         val DRAWER_FOLDERS = stringPreferencesKey("drawer_folders")
+        /** Alle Apps, die der Launcher schon kennt – so erkennt er neu installierte. */
+        val KNOWN_APPS = stringPreferencesKey("known_apps")
+        val LAUNCH_COUNTS = stringPreferencesKey("launch_counts")
     }
 
     private fun String.toKeyList(): List<String> = split('\n').filter { it.isNotBlank() }
@@ -137,6 +142,7 @@ class LauncherLayoutRepository(context: Context) {
                 home = readHome(prefs),
                 dock = prefs[Keys.DOCK]?.toKeyList(),
                 drawerFolders = readDrawerFolders(prefs),
+                launchCounts = readLaunchCounts(prefs),
             )
         }
 
@@ -268,6 +274,67 @@ class LauncherLayoutRepository(context: Context) {
             home.flatMap { item ->
                 if (item is HomeItem.Folder && item.id == folderId) item.apps.map { HomeItem.App(it) } else listOf(item)
             }
+        }
+    }
+
+    // ---------- Alle Apps automatisch auf den Startbildschirm (wie beim iPhone) ----------
+
+    private fun List<HomeItem>.allKeys(): Set<String> = flatMap { item ->
+        when (item) {
+            is HomeItem.App -> listOf(item.key)
+            is HomeItem.Folder -> item.apps
+        }
+    }.toSet()
+
+    /**
+     * Gleicht den Startbildschirm mit den installierten Apps ab:
+     * - beim allerersten Mal: ALLE Apps kommen auf den Startbildschirm (auf mehrere Seiten)
+     * - danach: neu installierte Apps werden hinten angehängt (wenn [autoAdd] an ist)
+     * Apps im Dock ([exclude]) kommen nicht doppelt dazu.
+     */
+    suspend fun syncApps(allKeys: List<String>, exclude: Set<String>, autoAdd: Boolean) {
+        if (allKeys.isEmpty()) return
+        dataStore.edit { prefs ->
+            val known = prefs[Keys.KNOWN_APPS]?.toKeyList()?.toSet()
+            val home = readHome(prefs)
+            val onHome = home.allKeys()
+            val toAdd = when {
+                known == null -> allKeys.filter { it !in onHome && it !in exclude }
+                autoAdd -> allKeys.filter { it !in known && it !in onHome && it !in exclude }
+                else -> emptyList()
+            }
+            if (toAdd.isNotEmpty()) {
+                val room = (MAX_HOME - home.size).coerceAtLeast(0)
+                writeHome(prefs, home + toAdd.take(room).map { HomeItem.App(it) })
+            }
+            prefs[Keys.KNOWN_APPS] = allKeys.toStored()
+        }
+    }
+
+    /** Legt alle Apps, die noch nicht auf dem Startbildschirm sind, hinten dazu. */
+    suspend fun fillHomeWithAllApps(allKeys: List<String>, exclude: Set<String>) {
+        updateHome { home ->
+            val onHome = home.allKeys()
+            val room = (MAX_HOME - home.size).coerceAtLeast(0)
+            home + allKeys.filter { it !in onHome && it !in exclude }.take(room).map { HomeItem.App(it) }
+        }
+    }
+
+    // ---------- Vorschläge (zuletzt/oft benutzt) ----------
+
+    private fun readLaunchCounts(prefs: Preferences): Map<String, Int> = try {
+        val obj = JSONObject(prefs[Keys.LAUNCH_COUNTS] ?: "{}")
+        obj.keys().asSequence().associateWith { obj.getInt(it) }
+    } catch (e: Exception) {
+        emptyMap()
+    }
+
+    /** Merkt sich, dass eine App geöffnet wurde (nur lokal auf deinem Handy). */
+    suspend fun recordLaunch(key: String) {
+        dataStore.edit { prefs ->
+            val counts = readLaunchCounts(prefs).toMutableMap()
+            counts[key] = (counts[key] ?: 0) + 1
+            prefs[Keys.LAUNCH_COUNTS] = JSONObject(counts as Map<*, *>).toString()
         }
     }
 

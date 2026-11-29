@@ -43,6 +43,8 @@ class SettingsRepository(context: Context) {
         val HOME_STYLE = stringPreferencesKey("home_style")
         /** Uhr-Einstellungen, als JSON gespeichert */
         val CLOCK = stringPreferencesKey("clock")
+        val AUTO_ADD_APPS = booleanPreferencesKey("auto_add_apps")
+        val CC_HIDDEN = stringPreferencesKey("cc_hidden_tiles")
     }
 
     private inline fun <reified T : Enum<T>> String?.toEnum(default: T): T =
@@ -68,6 +70,8 @@ class SettingsRepository(context: Context) {
                 homeStyle = prefs[Keys.HOME_STYLE].toEnum(HomeStyle.CLASSIC),
                 clock = prefs[Keys.CLOCK]?.let { runCatching { ClockConfig.fromJson(JSONObject(it)) }.getOrNull() }
                     ?: ClockConfig(),
+                autoAddNewApps = prefs[Keys.AUTO_ADD_APPS] ?: true,
+                ccHiddenTiles = prefs[Keys.CC_HIDDEN]?.split('\n')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
             )
         }
 
@@ -109,6 +113,19 @@ class SettingsRepository(context: Context) {
 
     suspend fun setClock(clock: ClockConfig) {
         dataStore.edit { it[Keys.CLOCK] = clock.toJson().toString() }
+    }
+
+    suspend fun setAutoAddNewApps(enabled: Boolean) {
+        dataStore.edit { it[Keys.AUTO_ADD_APPS] = enabled }
+    }
+
+    /** Blendet eine Control-Center-Kachel ein oder aus. */
+    suspend fun setCcTileVisible(tileId: String, visible: Boolean) {
+        dataStore.edit { prefs ->
+            val hidden = prefs[Keys.CC_HIDDEN]?.split('\n')?.filter { it.isNotBlank() }?.toMutableSet() ?: mutableSetOf()
+            if (visible) hidden.remove(tileId) else hidden.add(tileId)
+            prefs[Keys.CC_HIDDEN] = hidden.joinToString("\n")
+        }
     }
 
     suspend fun setHomeStyle(style: HomeStyle) {
@@ -155,6 +172,8 @@ class SettingsRepository(context: Context) {
             .put("showLabels", s.showLabels)
             .put("homeStyle", s.homeStyle.name)
             .put("clock", s.clock.toJson())
+            .put("autoAddNewApps", s.autoAddNewApps)
+            .put("ccHiddenTiles", s.ccHiddenTiles.joinToString("\n"))
     }
 
     /** Stellt Einstellungen aus einer Sicherung wieder her. Fehlende Werte bleiben, wie sie sind. */
@@ -171,6 +190,8 @@ class SettingsRepository(context: Context) {
             if (json.has("showLabels")) prefs[Keys.SHOW_LABELS] = json.getBoolean("showLabels")
             json.optString("homeStyle").takeIf { it.isNotEmpty() }?.let { prefs[Keys.HOME_STYLE] = it }
             json.optJSONObject("clock")?.let { prefs[Keys.CLOCK] = ClockConfig.fromJson(it).toJson().toString() }
+            if (json.has("autoAddNewApps")) prefs[Keys.AUTO_ADD_APPS] = json.getBoolean("autoAddNewApps")
+            if (json.has("ccHiddenTiles")) prefs[Keys.CC_HIDDEN] = json.getString("ccHiddenTiles")
         }
     }
 }

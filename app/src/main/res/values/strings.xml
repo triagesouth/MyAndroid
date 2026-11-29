@@ -245,4 +245,29 @@
     <string name="clock_date_above">Above (iPhone)</string>
     <string name="clock_date_below">Below</string>
     <string name="clock_iphone_style">Use iPhone clock</string>
+
+    <!-- Version 1.0: App-Liste, Apps, Control Center -->
+    <string name="drawer_suggestions">Suggestions</string>
+    <string name="drawer_web_search">Search the web for „%1$s“</string>
+    <string name="apps_section">Apps</string>
+    <string name="auto_add_apps">New apps on home screen</string>
+    <string name="auto_add_apps_desc">Newly installed apps appear automatically, like on an iPhone</string>
+    <string name="fill_home">Put all apps on the home screen</string>
+    <string name="fill_home_done">All apps are on the home screen now</string>
+    <string name="cc_vibrate">Vibrate</string>
+    <string name="cc_auto_brightness">Auto brightness</string>
+    <string name="cc_airplane">Airplane</string>
+    <string name="cc_hotspot">Hotspot</string>
+    <string name="cc_nfc">NFC</string>
+    <string name="cc_location">Location</string>
+    <string name="cc_battery_saver">Battery saver</string>
+    <string name="cc_cast">Cast</string>
+    <string name="cc_alarm">Alarm</string>
+    <string name="cc_timer">Timer</string>
+    <string name="cc_calculator">Calculator</string>
+    <string name="cc_customize">Customize</string>
+    <string name="cc_music">Music</string>
+    <string name="cc_music_playing">Playing</string>
+    <string name="cc_play_pause">Play/Pause</string>
+    <string name="cc_tiles">Tiles</string>
 </resources>

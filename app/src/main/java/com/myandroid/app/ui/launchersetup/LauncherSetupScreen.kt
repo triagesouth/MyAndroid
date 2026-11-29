@@ -65,6 +65,8 @@ fun LauncherSetupScreen(
     onIconSize: (Int) -> Unit,
     onShowLabels: (Boolean) -> Unit,
     onClockChange: (ClockConfig) -> Unit,
+    onAutoAddChange: (Boolean) -> Unit,
+    onFillHome: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -134,6 +136,32 @@ fun LauncherSetupScreen(
                 modifier = Modifier.padding(start = 4.dp),
             )
             LauncherLookSection(settings, onHomeStyle, onIconStyle, onIconSize, onShowLabels)
+
+            // Apps automatisch auf den Startbildschirm (wie beim iPhone)
+            Text(
+                stringResource(R.string.apps_section),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            com.myandroid.app.ui.components.SettingsCard {
+                androidx.compose.material3.ListItem(
+                    headlineContent = { Text(stringResource(R.string.auto_add_apps)) },
+                    supportingContent = { Text(stringResource(R.string.auto_add_apps_desc)) },
+                    trailingContent = {
+                        androidx.compose.material3.Switch(checked = settings.autoAddNewApps, onCheckedChange = onAutoAddChange)
+                    },
+                    colors = androidx.compose.material3.ListItemDefaults.colors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    ),
+                )
+                FilledTonalButton(
+                    onClick = onFillHome,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) { Text(stringResource(R.string.fill_home)) }
+            }
 
             Text(
                 stringResource(R.string.clock_title),

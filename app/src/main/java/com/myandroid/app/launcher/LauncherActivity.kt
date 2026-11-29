@@ -10,6 +10,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -23,16 +26,20 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -155,6 +162,45 @@ class LauncherActivity : ComponentActivity() {
             val dockApps = layout?.dock?.mapNotNull { byKey[it] } ?: data?.dock.orEmpty()
             val dockKeys = dockApps.map { it.key }
 
+            // Wie beim iPhone: alle Apps automatisch auf den Startbildschirm, neue Apps kommen dazu.
+            LaunchedEffect(apps.map { it.key }, layout != null) {
+                if (layout != null && apps.isNotEmpty()) {
+                    layoutRepo.syncApps(apps.map { it.key }, dockKeys.toSet(), current.autoAddNewApps)
+                }
+            }
+
+            // Vorschläge: die 4 am häufigsten geöffneten Apps.
+            val suggestions = layout?.launchCounts.orEmpty().entries
+                .sortedByDescending { it.value }
+                .mapNotNull { byKey[it.key] }
+                .take(4)
+
+            // Die App-Liste folgt dem Finger: 0 = geschlossen, 1 = ganz offen.
+            val drawerProgress = remember { Animatable(0f) }
+            val uiScope = rememberCoroutineScope()
+            val screenHeightPx = LocalWindowInfo.current.containerSize.height.toFloat().coerceAtLeast(1f)
+            val drawerSpring = spring<Float>(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow / current.animationScale.coerceAtLeast(0.3f))
+            LaunchedEffect(drawerOpen) {
+                if (current.animationScale == 0f) {
+                    drawerProgress.snapTo(if (drawerOpen) 1f else 0f)
+                } else {
+                    drawerProgress.animateTo(if (drawerOpen) 1f else 0f, drawerSpring)
+                }
+            }
+            // Nur neu zeichnen, wenn die Liste sichtbar/unsichtbar wird – nicht bei jedem Bild der Animation.
+            val drawerVisible by remember { derivedStateOf { drawerProgress.value > 0.001f } }
+            val dragDrawer: (Float) -> Unit = { deltaPx ->
+                uiScope.launch { drawerProgress.snapTo((drawerProgress.value - deltaPx / screenHeightPx * 1.4f).coerceIn(0f, 1f)) }
+            }
+            val releaseDrawer: () -> Unit = {
+                // Schon ein Viertel hochgezogen → ganz öffnen, sonst zurückfallen.
+                val open = if (drawerOpen) drawerProgress.value > 0.75f else drawerProgress.value > 0.25f
+                if (open == drawerOpen) {
+                    uiScope.launch { drawerProgress.animateTo(if (open) 1f else 0f, drawerSpring) }
+                }
+                drawerOpen = open
+            }
+
             fun foldersOf(scope: FolderScope) = if (scope == FolderScope.HOME) homeFolders else drawerFolders
 
             // Auf dem Hintergrundbild: helle Symbole. In der hellen App-Liste: dunkle Symbole.
@@ -232,6 +278,8 @@ class LauncherActivity : ComponentActivity() {
                         drag = drag,
                         onDrop = onDrop,
                         onOpenControlCenter = { controlCenterOpen = true },
+                        onDrawerDrag = dragDrawer,
+                        onDrawerRelease = releaseDrawer,
                         homeStyle = current.homeStyle,
                         clock = current.clock,
                         entranceKey = entranceKey,
@@ -251,16 +299,14 @@ class LauncherActivity : ComponentActivity() {
                     ) {
                         ControlCenter(
                             controls = systemControls,
+                            hiddenTiles = current.ccHiddenTiles,
                             onOpenMyAndroid = { openMyAndroid() },
                             onClose = { controlCenterOpen = false },
                         )
                     }
 
-                    AnimatedVisibility(
-                        visible = drawerOpen,
-                        enter = slideInVertically(themedTween(320)) { it / 8 } + fadeIn(themedTween(320)),
-                        exit = slideOutVertically(themedTween(250)) { it / 8 } + fadeOut(themedTween(250)),
-                    ) {
+                    // App-Liste: gleitet mit dem Finger von unten herein.
+                    if (drawerVisible) {
                         AppDrawer(
                             entries = drawerEntries,
                             allApps = apps,
@@ -269,6 +315,14 @@ class LauncherActivity : ComponentActivity() {
                             drag = drag,
                             onDrop = onDrop,
                             onClose = { drawerOpen = false },
+                            suggestions = suggestions,
+                            onHandleDrag = dragDrawer,
+                            onHandleRelease = releaseDrawer,
+                            modifier = Modifier.graphicsLayer {
+                                val p = drawerProgress.value
+                                translationY = (1f - p) * size.height * 0.6f
+                                alpha = (p * 1.6f).coerceAtMost(1f)
+                            },
                         )
                     }
 
@@ -443,6 +497,7 @@ class LauncherActivity : ComponentActivity() {
             else -> null
         }
         myApp.appRepository.launch(app, sourceRect, options?.toBundle())
+        lifecycleScope.launch { layoutRepo.recordLaunch(app.key) }
     }
 
     private fun renameFolder(folderId: String, scope: FolderScope, name: String) {

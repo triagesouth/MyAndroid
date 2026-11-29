@@ -31,6 +31,8 @@ import com.myandroid.app.ui.themes.ThemesScreen
 import com.myandroid.app.ui.themes.themeName
 import com.myandroid.app.ui.widgets.ControlCenterInfoScreen
 import com.myandroid.app.ui.widgets.WidgetsScreen
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Die Namen aller Bildschirme der App. */
@@ -151,6 +153,17 @@ fun MyAndroidNavHost(
                 onIconSize = { scope.launch { settingsRepo.setIconSize(it) } },
                 onShowLabels = { scope.launch { settingsRepo.setShowLabels(it) } },
                 onClockChange = { scope.launch { settingsRepo.setClock(it) } },
+                onAutoAddChange = { scope.launch { settingsRepo.setAutoAddNewApps(it) } },
+                onFillHome = {
+                    scope.launch {
+                        // Alle installierten Apps (außer denen im Dock) auf den Startbildschirm legen.
+                        val data = app.appRepository.data.filterNotNull().first()
+                        val layout = app.launcherLayoutRepository.layout.first()
+                        val dockKeys = layout.dock ?: data.dock.map { it.key }
+                        app.launcherLayoutRepository.fillHomeWithAllApps(data.apps.map { it.key }, dockKeys.toSet())
+                        android.widget.Toast.makeText(context, context.getString(R.string.fill_home_done), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onBack = back,
             )
         }
@@ -171,7 +184,11 @@ fun MyAndroidNavHost(
             )
         }
         composable(Routes.CONTROL_CENTER) {
-            ControlCenterInfoScreen(onBack = back)
+            ControlCenterInfoScreen(
+                hiddenTiles = settings.ccHiddenTiles,
+                onTileVisible = { id, visible -> scope.launch { settingsRepo.setCcTileVisible(id, visible) } },
+                onBack = back,
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(

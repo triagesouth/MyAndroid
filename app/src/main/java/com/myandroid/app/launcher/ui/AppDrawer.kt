@@ -1,5 +1,7 @@
 package com.myandroid.app.launcher.ui
 
+import android.app.SearchManager
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -66,7 +71,14 @@ fun AppDrawer(
     drag: DragState,
     onDrop: (DropResult) -> Unit,
     onClose: () -> Unit,
+    /** Oft benutzte Apps – erscheinen oben als "Vorschläge". */
+    suggestions: List<LauncherApp> = emptyList(),
+    /** Am Griff ziehen: die Liste folgt dem Finger nach unten. */
+    onHandleDrag: (Float) -> Unit = {},
+    onHandleRelease: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val shown: List<HomeEntry> = remember(entries, allApps, query) {
         if (query.isBlank()) {
@@ -75,12 +87,10 @@ fun AppDrawer(
             allApps.filter { it.label.contains(query.trim(), ignoreCase = true) }.map { HomeEntry.App(it) }
         }
     }
-    val closeThresholdPx = with(LocalDensity.current) { 60.dp.toPx() }
-
     BackHandler(onBack = onClose)
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
             .windowInsetsPadding(WindowInsets.safeDrawing),
@@ -91,11 +101,10 @@ fun AppDrawer(
                 .fillMaxWidth()
                 .height(32.dp)
                 .pointerInput(Unit) {
-                    var total = 0f
                     detectVerticalDragGestures(
-                        onDragStart = { total = 0f },
-                        onVerticalDrag = { _, dragAmount -> total += dragAmount },
-                        onDragEnd = { if (total > closeThresholdPx) onClose() },
+                        onVerticalDrag = { _, dragAmount -> onHandleDrag(dragAmount) },
+                        onDragEnd = { onHandleRelease() },
+                        onDragCancel = { onHandleRelease() },
                     )
                 },
             contentAlignment = Alignment.Center,
@@ -140,6 +149,62 @@ fun AppDrawer(
                 contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // Vorschläge: die Apps, die du am häufigsten öffnest (nur ohne Suche).
+                if (query.isBlank() && suggestions.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            stringResource(R.string.drawer_suggestions),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+                        )
+                    }
+                    items(suggestions, key = { "suggestion_" + it.key }) { app ->
+                        val bounds = rememberBounds()
+                        GridTile(
+                            label = app.label,
+                            onWallpaper = false,
+                            onClick = { actions.launch(app, bounds.bounds) },
+                            onLongClick = null,
+                            bounds = bounds,
+                        ) {
+                            AppIcon(app = app, size = LocalIconSize.current, shape = iconShape)
+                        }
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                // Nichts gefunden? Dann im Web suchen.
+                if (query.isNotBlank() && shown.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        FilledTonalButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_WEB_SEARCH)
+                                            .putExtra(SearchManager.QUERY, query.trim())
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                        ) {
+                            Icon(Icons.Rounded.Search, contentDescription = null)
+                            Text(
+                                stringResource(R.string.drawer_web_search, query.trim()),
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                }
+
                 items(
                     shown,
                     key = { entry ->

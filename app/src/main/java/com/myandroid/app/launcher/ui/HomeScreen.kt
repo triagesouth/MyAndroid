@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -83,6 +86,10 @@ fun HomeScreen(
     drag: DragState,
     onDrop: (DropResult) -> Unit,
     onOpenControlCenter: () -> Unit,
+    /** Finger zieht die App-Liste hoch (Pixel, negativ = nach oben). */
+    onDrawerDrag: (Float) -> Unit,
+    /** Finger losgelassen: App-Liste öffnen oder zurückfallen lassen. */
+    onDrawerRelease: () -> Unit,
     homeStyle: HomeStyle,
     clock: ClockConfig,
     entranceKey: Int,
@@ -91,24 +98,40 @@ fun HomeScreen(
     val swipeThresholdPx = with(LocalDensity.current) { 60.dp.toPx() }
     val entrance = rememberEntranceAnimation(entranceKey)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Unterste Ebene: fängt Wischen und langes Drücken auf freien Flächen ab.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            // Senkrechtes Wischen überall auf dem Startbildschirm (auch über den Apps):
+            // nach oben = App-Liste folgt dem Finger, nach unten = Control Center.
+            .pointerInput(Unit) {
+                var total = 0f
+                var draggingDrawer = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        total = 0f
+                        draggingDrawer = false
+                    },
+                    onVerticalDrag = { _, amount ->
+                        total += amount
+                        if (total < 0f || draggingDrawer) {
+                            draggingDrawer = true
+                            onDrawerDrag(amount)
+                        }
+                    },
+                    onDragEnd = {
+                        when {
+                            draggingDrawer -> onDrawerRelease()
+                            total > swipeThresholdPx -> onOpenControlCenter()
+                        }
+                    },
+                    onDragCancel = { if (draggingDrawer) onDrawerRelease() },
+                )
+            },
+    ) {
+        // Unterste Ebene: langes Drücken auf freie Flächen öffnet MyAndroid.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
-                    var total = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { total = 0f },
-                        onVerticalDrag = { _, dragAmount -> total += dragAmount },
-                        onDragEnd = {
-                            when {
-                                total < -swipeThresholdPx -> actions.openDrawer() // nach oben: alle Apps
-                                total > swipeThresholdPx -> onOpenControlCenter() // nach unten: Control Center
-                            }
-                        },
-                    )
-                }
                 .pointerInput(Unit) {
                     detectTapGestures(onLongPress = { actions.openMyAndroid() })
                 },
@@ -126,14 +149,19 @@ fun HomeScreen(
                     ConfigurableClock(
                         config = clock,
                         modifier = Modifier
-                            .padding(start = 12.dp, end = 12.dp, top = 36.dp)
+                            .padding(start = 12.dp, end = 12.dp, top = 24.dp)
                             .entranceTop(entrance),
                     )
-                    Spacer(Modifier.height(16.dp))
-                    Box(Modifier.entranceTop(entrance)) { widgets() }
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.entranceZoom(entrance)) { HomeGrid(entries, iconShape, actions, drag, onDrop) }
                     Spacer(Modifier.height(12.dp))
+                    Box(Modifier.entranceTop(entrance)) { widgets() }
+                    Spacer(Modifier.height(8.dp))
+                    HomePages(
+                        entries, iconShape, actions, drag, onDrop,
+                        alignBottom = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .entranceZoom(entrance),
+                    )
                     Icon(
                         Icons.Rounded.KeyboardArrowUp,
                         contentDescription = stringResource(R.string.all_apps),
@@ -142,30 +170,99 @@ fun HomeScreen(
                             .align(Alignment.CenterHorizontally)
                             .clip(MaterialTheme.shapes.small)
                             .clickable(onClick = actions.openDrawer)
-                            .padding(8.dp),
+                            .padding(6.dp),
                     )
                     Box(Modifier.entranceZoom(entrance)) { Dock(dock, iconShape, actions, drag, glass = false) }
                 }
 
                 HomeStyle.IOS -> {
                     // Große Uhr wie auf dem iPhone-Sperrbildschirm (Aussehen einstellbar).
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(12.dp))
                     ConfigurableClock(config = clock, modifier = Modifier.entranceTop(entrance))
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(12.dp))
                     Box(Modifier.entranceTop(entrance)) { widgets() }
-                    Spacer(Modifier.height(18.dp))
-                    Box(Modifier.entranceZoom(entrance)) { HomeGrid(entries, iconShape, actions, drag, onDrop) }
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(12.dp))
+                    HomePages(
+                        entries, iconShape, actions, drag, onDrop,
+                        alignBottom = false,
+                        modifier = Modifier
+                            .weight(1f)
+                            .entranceZoom(entrance),
+                    )
                     SearchPill(
                         onClick = actions.openDrawer,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .entranceZoom(entrance),
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
                     Box(Modifier.entranceZoom(entrance)) { Dock(dock, iconShape, actions, drag, glass = true) }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Deine Apps auf mehreren Seiten – seitlich wischen wie beim iPhone.
+ * Wie viele Reihen auf eine Seite passen, wird aus dem freien Platz berechnet.
+ */
+@Composable
+private fun HomePages(
+    entries: List<HomeEntry>,
+    iconShape: IconShape,
+    actions: LauncherActions,
+    drag: DragState,
+    onDrop: (DropResult) -> Unit,
+    alignBottom: Boolean,
+    modifier: Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val rowHeight = LocalIconSize.current + (if (LocalShowLabels.current) 38.dp else 20.dp)
+        val dotsHeight = 18.dp
+        val rows = ((maxHeight - dotsHeight) / rowHeight).toInt().coerceIn(1, 7)
+        val pageSize = rows * HOME_COLUMNS
+        val pages = remember(entries, pageSize) { entries.chunked(pageSize).ifEmpty { listOf(emptyList()) } }
+        val pagerState = rememberPagerState { pages.size }
+
+        Column(Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalAlignment = if (alignBottom) Alignment.Bottom else Alignment.Top,
+            ) { page ->
+                HomeGrid(pages.getOrElse(page) { emptyList() }, iconShape, actions, drag, onDrop)
+            }
+            if (pages.size > 1) {
+                PageDots(
+                    count = pages.size,
+                    current = pagerState.currentPage,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .height(dotsHeight),
+                )
+            }
+        }
+    }
+}
+
+/** Kleine Punkte unten: welche Seite gerade zu sehen ist. */
+@Composable
+private fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { i ->
+            Box(
+                Modifier
+                    .size(if (i == current) 7.dp else 6.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (i == current) 0.95f else 0.4f)),
+            )
         }
     }
 }

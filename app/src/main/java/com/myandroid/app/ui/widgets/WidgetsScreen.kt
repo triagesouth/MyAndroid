@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppSettings
+import com.myandroid.app.launcher.controlcenter.ccTileCatalog
 import com.myandroid.app.ui.components.SectionLabel
 import com.myandroid.app.ui.components.SettingsCard
 import com.myandroid.app.ui.components.SettingsScaffold
@@ -99,7 +101,11 @@ fun WidgetsScreen(
  * Infos zum Control Center und die einmalige Erlaubnis für Helligkeit/Drehen.
  */
 @Composable
-fun ControlCenterInfoScreen(onBack: () -> Unit) {
+fun ControlCenterInfoScreen(
+    hiddenTiles: Set<String>,
+    onTileVisible: (String, Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     SettingsScaffold(title = stringResource(R.string.module_control_center), onBack = onBack) {
         Column(
@@ -136,6 +142,24 @@ fun ControlCenterInfoScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(stringResource(R.string.cc_allow_settings)) }
                     }
+                }
+            }
+
+            // Welche Kacheln im Control Center erscheinen
+            SectionLabel(stringResource(R.string.cc_tiles))
+            SettingsCard {
+                ccTileCatalog.forEach { tile ->
+                    ListItem(
+                        leadingContent = { Icon(tile.icon, contentDescription = null) },
+                        headlineContent = { Text(stringResource(tile.label)) },
+                        trailingContent = {
+                            Switch(
+                                checked = tile.id !in hiddenTiles,
+                                onCheckedChange = { onTileVisible(tile.id, it) },
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
                 }
             }
         }
