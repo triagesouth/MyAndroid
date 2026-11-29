@@ -195,4 +195,37 @@
     <string name="weather_thunder">Thunderstorm</string>
     <string name="launcher_howto_swipe_down">• Swipe down: Control Center</string>
     <string name="launcher_howto_drag">• Hold an app and drag: onto another app = folder, to its edge = reorder</string>
+
+    <!-- Aussehen & fertige Looks -->
+    <string name="search">Search</string>
+    <string name="look_title">Look</string>
+    <string name="look_home_style">Home screen layout</string>
+    <string name="look_home_style_desc">Classic with big clock, or like an iPhone</string>
+    <string name="home_style_classic">Classic</string>
+    <string name="home_style_ios">iPhone</string>
+    <string name="look_icon_style">Icon style</string>
+    <string name="look_icon_style_desc">Colorful, all in your accent color, or all white</string>
+    <string name="icon_style_original">Original</string>
+    <string name="icon_style_tinted">Tinted</string>
+    <string name="icon_style_mono">White</string>
+    <string name="look_icon_size">Icon size</string>
+    <string name="look_show_labels">Show app names</string>
+    <string name="presets_title">Ready-made looks</string>
+    <string name="presets_desc">iPhone, Samsung, glass and more in one tap</string>
+    <string name="presets_hint">One tap changes theme, home screen, icons and animations together. Your apps, folders and own themes stay.</string>
+    <string name="preset_apply_title">Use „%1$s“?</string>
+    <string name="preset_apply_msg">Your theme, home screen layout, icon style and animations will change. Apps, folders and your own themes stay. You can switch back any time.</string>
+    <string name="preset_apply">Use</string>
+    <string name="preset_iphone">iPhone</string>
+    <string name="preset_iphone_desc">iOS-style colors, big icons, widget card and glass dock</string>
+    <string name="preset_iphone_tinted">iPhone Tinted</string>
+    <string name="preset_iphone_tinted_desc">Like iPhone, but all icons in one color</string>
+    <string name="preset_glass">Clear Glass</string>
+    <string name="preset_glass_desc">White icons on frosted glass, futuristic colors</string>
+    <string name="preset_samsung">Samsung</string>
+    <string name="preset_samsung_desc">Bold and round, classic layout with big clock</string>
+    <string name="preset_wallpaper">Wallpaper</string>
+    <string name="preset_wallpaper_desc">Colors from your wallpaper, tinted icons</string>
+    <string name="preset_minimal">Minimal</string>
+    <string name="preset_minimal_desc">Black and white, no app names, fast animations</string>
 </resources>

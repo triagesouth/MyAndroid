@@ -115,7 +115,7 @@ fun FolderOverlay(
                                 bounds = bounds,
                                 onLongClick = menu.open,
                             ) {
-                                AppIcon(app = app, size = 54.dp, shape = iconShape)
+                                AppIcon(app = app, size = LocalIconSize.current, shape = iconShape)
                             }
                         }
                     }

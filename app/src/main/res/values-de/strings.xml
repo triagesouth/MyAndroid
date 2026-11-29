@@ -193,4 +193,37 @@
     <string name="weather_thunder">Gewitter</string>
     <string name="launcher_howto_swipe_down">• Nach unten wischen: Control Center</string>
     <string name="launcher_howto_drag">• App halten und ziehen: auf eine App = Ordner, an den Rand = umsortieren</string>
+
+    <!-- Aussehen & fertige Looks -->
+    <string name="search">Suche</string>
+    <string name="look_title">Aussehen</string>
+    <string name="look_home_style">Aufbau des Startbildschirms</string>
+    <string name="look_home_style_desc">Klassisch mit großer Uhr oder wie beim iPhone</string>
+    <string name="home_style_classic">Klassisch</string>
+    <string name="home_style_ios">iPhone</string>
+    <string name="look_icon_style">Symbol-Stil</string>
+    <string name="look_icon_style_desc">Bunt, alle in deiner Akzentfarbe oder alle weiß</string>
+    <string name="icon_style_original">Original</string>
+    <string name="icon_style_tinted">Getönt</string>
+    <string name="icon_style_mono">Weiß</string>
+    <string name="look_icon_size">Symbolgröße</string>
+    <string name="look_show_labels">App-Namen anzeigen</string>
+    <string name="presets_title">Fertige Looks</string>
+    <string name="presets_desc">iPhone, Samsung, Glas und mehr mit einem Tipp</string>
+    <string name="presets_hint">Ein Tipp ändert Theme, Startbildschirm, Symbole und Animationen auf einmal. Deine Apps, Ordner und eigenen Themes bleiben.</string>
+    <string name="preset_apply_title">„%1$s“ verwenden?</string>
+    <string name="preset_apply_msg">Theme, Aufbau des Startbildschirms, Symbol-Stil und Animationen werden umgestellt. Apps, Ordner und eigene Themes bleiben. Du kannst jederzeit zurückwechseln.</string>
+    <string name="preset_apply">Verwenden</string>
+    <string name="preset_iphone">iPhone</string>
+    <string name="preset_iphone_desc">iOS-Farben, große Symbole, Widget-Karte und Glas-Dock</string>
+    <string name="preset_iphone_tinted">iPhone Getönt</string>
+    <string name="preset_iphone_tinted_desc">Wie iPhone, aber alle Symbole in einer Farbe</string>
+    <string name="preset_glass">Klarglas</string>
+    <string name="preset_glass_desc">Weiße Symbole auf mattem Glas, futuristische Farben</string>
+    <string name="preset_samsung">Samsung</string>
+    <string name="preset_samsung_desc">Kräftig und rund, klassisch mit großer Uhr</string>
+    <string name="preset_wallpaper">Wallpaper</string>
+    <string name="preset_wallpaper_desc">Farben aus deinem Hintergrundbild, getönte Symbole</string>
+    <string name="preset_minimal">Minimal</string>
+    <string name="preset_minimal_desc">Schwarz-weiß, ohne App-Namen, schnelle Animationen</string>
 </resources>

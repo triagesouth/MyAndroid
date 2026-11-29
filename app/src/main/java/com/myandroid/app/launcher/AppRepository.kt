@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -45,6 +46,8 @@ data class LauncherApp(
     val adaptiveIcon: Boolean,
     /** Vorinstallierte System-Apps kann man nicht deinstallieren. */
     val isSystemApp: Boolean,
+    /** Einfarbige Version des Symbols (nur Form, ohne Farbe) – für getönte Symbole. null = gibt es nicht. */
+    val monoIcon: ImageBitmap? = null,
 ) {
     /** Eindeutiger Name dieser App – so speichern wir, wo sie liegt. */
     val key: String = component.flattenToString() + "#" + userSerial
@@ -107,6 +110,7 @@ class AppRepository(
                     icon = bitmap,
                     adaptiveIcon = adaptive,
                     isSystemApp = (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                    monoIcon = renderMono(drawable, iconSizePx),
                 )
             }
         }.sortedBy { it.label.lowercase() }
@@ -134,6 +138,22 @@ class AppRepository(
             drawable.draw(canvas)
             bitmap.asImageBitmap() to false
         }
+    }
+
+    /**
+     * Malt die einfarbige Ebene eines Symbols (Android 13+), falls die App eine hat.
+     * Als ALPHA_8-Bild: nur Deckkraft, 1 Byte pro Pixel – spart Speicher.
+     */
+    private fun renderMono(drawable: Drawable, size: Int): ImageBitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || drawable !is AdaptiveIconDrawable) return null
+        val mono = drawable.monochrome ?: return null
+        return runCatching {
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8)
+            val inset = size / 4
+            mono.bounds = Rect(-inset, -inset, size + inset, size + inset)
+            mono.draw(Canvas(bitmap))
+            bitmap.asImageBitmap()
+        }.getOrNull()
     }
 
     /** Telefon, Nachrichten, Browser, Kamera – je nachdem, was bei dir Standard ist. */

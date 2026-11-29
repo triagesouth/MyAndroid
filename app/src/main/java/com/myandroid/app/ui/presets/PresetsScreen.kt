@@ -1,0 +1,277 @@
+package com.myandroid.app.ui.presets
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.myandroid.app.R
+import com.myandroid.app.data.settings.AppOpenAnimation
+import com.myandroid.app.data.settings.AppSettings
+import com.myandroid.app.data.settings.HomeStyle
+import com.myandroid.app.data.settings.IconStyle
+import com.myandroid.app.engine.theme.BuiltInThemes
+import com.myandroid.app.engine.theme.ThemeEngine
+import com.myandroid.app.launcher.ui.toShape
+import com.myandroid.app.ui.components.SettingsScaffold
+import com.myandroid.app.ui.theme.LocalDarkTheme
+import com.myandroid.app.ui.theme.opaqueSurfaceColor
+
+/** Ein fertiger Look: Theme + Launcher-Aufbau + Symbole + Animationen auf einen Tipp. */
+data class LookPreset(
+    val id: String,
+    @param:StringRes val name: Int,
+    @param:StringRes val description: Int,
+    val themeId: String,
+    val iconStyle: IconStyle,
+    val iconSizeDp: Int,
+    val showLabels: Boolean,
+    val homeStyle: HomeStyle,
+    val animationScale: Float,
+    val appOpenAnimation: AppOpenAnimation,
+)
+
+val lookPresets = listOf(
+    LookPreset(
+        "iphone", R.string.preset_iphone, R.string.preset_iphone_desc,
+        themeId = "ios_style", iconStyle = IconStyle.ORIGINAL, iconSizeDp = 60, showLabels = true,
+        homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+    ),
+    LookPreset(
+        "iphone_tinted", R.string.preset_iphone_tinted, R.string.preset_iphone_tinted_desc,
+        themeId = "ios_style", iconStyle = IconStyle.TINTED, iconSizeDp = 60, showLabels = true,
+        homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+    ),
+    LookPreset(
+        "clear_glass", R.string.preset_glass, R.string.preset_glass_desc,
+        themeId = "glass", iconStyle = IconStyle.MONO, iconSizeDp = 60, showLabels = true,
+        homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+    ),
+    LookPreset(
+        "samsung", R.string.preset_samsung, R.string.preset_samsung_desc,
+        themeId = "samsung_style", iconStyle = IconStyle.ORIGINAL, iconSizeDp = 56, showLabels = true,
+        homeStyle = HomeStyle.CLASSIC, animationScale = 1f, appOpenAnimation = AppOpenAnimation.REVEAL,
+    ),
+    LookPreset(
+        "wallpaper", R.string.preset_wallpaper, R.string.preset_wallpaper_desc,
+        themeId = "wallpaper", iconStyle = IconStyle.TINTED, iconSizeDp = 56, showLabels = true,
+        homeStyle = HomeStyle.CLASSIC, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+    ),
+    LookPreset(
+        "minimal", R.string.preset_minimal, R.string.preset_minimal_desc,
+        themeId = "minimal", iconStyle = IconStyle.MONO, iconSizeDp = 52, showLabels = false,
+        homeStyle = HomeStyle.CLASSIC, animationScale = 0.6f, appOpenAnimation = AppOpenAnimation.SYSTEM,
+    ),
+)
+
+private fun LookPreset.matches(s: AppSettings) =
+    s.activeThemeId == themeId && s.iconStyle == iconStyle && s.homeStyle == homeStyle &&
+        s.iconSizeDp == iconSizeDp && s.showLabels == showLabels
+
+/**
+ * Fertige Looks. Ein Tipp → Nachfrage → alles auf einmal umgestellt.
+ * Deine Apps, Ordner und eigenen Themes bleiben dabei erhalten.
+ */
+@Composable
+fun PresetsScreen(
+    settings: AppSettings,
+    onApply: (LookPreset) -> Unit,
+    onBack: () -> Unit,
+) {
+    var pending by remember { mutableStateOf<LookPreset?>(null) }
+
+    SettingsScaffold(title = stringResource(R.string.presets_title), onBack = onBack) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.presets_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            items(lookPresets, key = { it.id }) { preset ->
+                PresetCard(preset, active = preset.matches(settings), onClick = { pending = preset })
+            }
+        }
+    }
+
+    pending?.let { preset ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            containerColor = opaqueSurfaceColor(),
+            title = { Text(stringResource(R.string.preset_apply_title, stringResource(preset.name))) },
+            text = { Text(stringResource(R.string.preset_apply_msg)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pending = null
+                    onApply(preset)
+                }) { Text(stringResource(R.string.preset_apply)) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** Karte mit einer kleinen Handy-Vorschau des Looks. */
+@Composable
+private fun PresetCard(preset: LookPreset, active: Boolean, onClick: () -> Unit) {
+    val spec = BuiltInThemes.byId(preset.themeId)
+    val dark = LocalDarkTheme.current
+    val scheme = ThemeEngine.colorScheme(spec, dark, LocalContext.current)
+    val palette = if (dark) spec.dark else spec.light
+    // Hintergrund wie ein Hintergrundbild: Theme-Verlauf oder ein ruhiger Farbverlauf in der Akzentfarbe.
+    val wallpaper = palette.backgroundGradient?.takeIf { !spec.useWallpaperColors }?.map { Color(it) }
+        ?: listOf(scheme.primary.copy(alpha = 0.9f), Color(0xFF101018), scheme.primary.copy(alpha = 0.5f))
+    val frame = RoundedCornerShape(26.dp)
+    val iconShape = spec.iconShape.toShape()
+    val sampleColors = listOf(0xFF34C759, 0xFF0A84FF, 0xFFFF9500, 0xFFFF2D55, 0xFFAF52DE, 0xFF32ADE6, 0xFFFFCC00, 0xFF5856D6)
+
+    Column(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.62f)
+                .clip(frame)
+                .background(Brush.linearGradient(wallpaper))
+                .border(if (active) 3.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.25f), frame)
+                .padding(10.dp),
+        ) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (preset.homeStyle == HomeStyle.IOS) {
+                    // Widget-Karte
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.2f)),
+                    )
+                } else {
+                    // Große Uhr
+                    Box(Modifier.size(width = 58.dp, height = 16.dp).clip(RoundedCornerShape(4.dp)).background(Color.White))
+                    Box(Modifier.size(width = 40.dp, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.7f)))
+                }
+                if (preset.homeStyle == HomeStyle.CLASSIC) Spacer(Modifier.weight(1f))
+                repeat(2) { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        repeat(4) { col ->
+                            MiniIcon(
+                                style = preset.iconStyle,
+                                color = Color(sampleColors[(row * 4 + col) % sampleColors.size]),
+                                accent = scheme.primary,
+                                shape = iconShape,
+                            )
+                        }
+                    }
+                }
+                if (preset.homeStyle == HomeStyle.IOS) Spacer(Modifier.weight(1f))
+                // Dock
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = if (preset.homeStyle == HomeStyle.IOS) 0.22f else 0.14f))
+                        .padding(6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    repeat(4) { i ->
+                        MiniIcon(preset.iconStyle, Color(sampleColors[(i + 3) % sampleColors.size]), scheme.primary, iconShape)
+                    }
+                }
+            }
+            if (active) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(24.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+        Text(
+            stringResource(preset.name),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+        )
+        Text(
+            stringResource(preset.description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
+/** Ein angedeutetes App-Symbol im Stil des Looks. */
+@Composable
+private fun MiniIcon(style: IconStyle, color: Color, accent: Color, shape: androidx.compose.ui.graphics.Shape) {
+    val (bg, dot) = when (style) {
+        IconStyle.ORIGINAL -> color to Color.White.copy(alpha = 0.9f)
+        IconStyle.TINTED -> Color(0xFF1C1C1E) to accent
+        IconStyle.MONO -> Color.White.copy(alpha = 0.22f) to Color.White
+    }
+    Box(
+        Modifier
+            .size(22.dp)
+            .clip(shape)
+            .background(bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+    }
+}

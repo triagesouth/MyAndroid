@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
@@ -53,6 +54,7 @@ private data class Module(
 )
 
 private val modules = listOf(
+    Module(R.string.presets_title, R.string.presets_desc, Icons.Rounded.AutoAwesome, Routes.PRESETS),
     Module(R.string.module_launcher, R.string.module_launcher_desc, Icons.Rounded.Home, Routes.LAUNCHER),
     Module(R.string.module_animations, R.string.module_animations_desc, Icons.Rounded.Animation, Routes.ANIMATIONS),
     Module(R.string.module_widgets, R.string.module_widgets_desc, Icons.Rounded.Widgets, Routes.WIDGETS),

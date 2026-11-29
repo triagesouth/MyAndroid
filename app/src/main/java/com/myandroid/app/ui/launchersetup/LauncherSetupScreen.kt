@@ -39,6 +39,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
+import com.myandroid.app.data.settings.AppSettings
+import com.myandroid.app.data.settings.HomeStyle
+import com.myandroid.app.data.settings.IconStyle
 import com.myandroid.app.launcher.LauncherActivity
 import com.myandroid.app.ui.theme.themedBackground
 
@@ -54,7 +57,14 @@ private fun isDefaultHome(context: Context): Boolean {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LauncherSetupScreen(onBack: () -> Unit) {
+fun LauncherSetupScreen(
+    settings: AppSettings,
+    onHomeStyle: (HomeStyle) -> Unit,
+    onIconStyle: (IconStyle) -> Unit,
+    onIconSize: (Int) -> Unit,
+    onShowLabels: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     var isHome by remember { mutableStateOf(isDefaultHome(context)) }
 
@@ -114,6 +124,14 @@ fun LauncherSetupScreen(onBack: () -> Unit) {
                     )
                 }
             }
+
+            Text(
+                stringResource(R.string.look_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            LauncherLookSection(settings, onHomeStyle, onIconStyle, onIconSize, onShowLabels)
 
             FilledTonalButton(
                 onClick = { context.startActivity(Intent(context, LauncherActivity::class.java)) },

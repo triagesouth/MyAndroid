@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.myandroid.app.engine.theme.BuiltInThemes
@@ -36,6 +37,10 @@ class SettingsRepository(context: Context) {
         val APP_OPEN_ANIMATION = stringPreferencesKey("app_open_animation")
         val CALENDAR_WIDGET = booleanPreferencesKey("calendar_widget")
         val WEATHER_WIDGET = booleanPreferencesKey("weather_widget")
+        val ICON_STYLE = stringPreferencesKey("icon_style")
+        val ICON_SIZE = intPreferencesKey("icon_size_dp")
+        val SHOW_LABELS = booleanPreferencesKey("show_labels")
+        val HOME_STYLE = stringPreferencesKey("home_style")
     }
 
     private inline fun <reified T : Enum<T>> String?.toEnum(default: T): T =
@@ -55,6 +60,10 @@ class SettingsRepository(context: Context) {
                 appOpenAnimation = prefs[Keys.APP_OPEN_ANIMATION].toEnum(AppOpenAnimation.SCALE),
                 calendarWidget = prefs[Keys.CALENDAR_WIDGET] ?: false,
                 weatherWidget = prefs[Keys.WEATHER_WIDGET] ?: false,
+                iconStyle = prefs[Keys.ICON_STYLE].toEnum(IconStyle.ORIGINAL),
+                iconSizeDp = (prefs[Keys.ICON_SIZE] ?: 56).coerceIn(44, 72),
+                showLabels = prefs[Keys.SHOW_LABELS] ?: true,
+                homeStyle = prefs[Keys.HOME_STYLE].toEnum(HomeStyle.CLASSIC),
             )
         }
 
@@ -82,6 +91,43 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[Keys.WEATHER_WIDGET] = enabled }
     }
 
+    suspend fun setIconStyle(style: IconStyle) {
+        dataStore.edit { it[Keys.ICON_STYLE] = style.name }
+    }
+
+    suspend fun setIconSize(dp: Int) {
+        dataStore.edit { it[Keys.ICON_SIZE] = dp }
+    }
+
+    suspend fun setShowLabels(show: Boolean) {
+        dataStore.edit { it[Keys.SHOW_LABELS] = show }
+    }
+
+    suspend fun setHomeStyle(style: HomeStyle) {
+        dataStore.edit { it[Keys.HOME_STYLE] = style.name }
+    }
+
+    /** Setzt mehrere Einstellungen auf einmal (für fertige Looks / Presets). */
+    suspend fun applyLook(
+        themeId: String,
+        iconStyle: IconStyle,
+        iconSizeDp: Int,
+        showLabels: Boolean,
+        homeStyle: HomeStyle,
+        animationScale: Float,
+        appOpenAnimation: AppOpenAnimation,
+    ) {
+        dataStore.edit {
+            it[Keys.ACTIVE_THEME_ID] = themeId
+            it[Keys.ICON_STYLE] = iconStyle.name
+            it[Keys.ICON_SIZE] = iconSizeDp
+            it[Keys.SHOW_LABELS] = showLabels
+            it[Keys.HOME_STYLE] = homeStyle.name
+            it[Keys.ANIMATION_SCALE] = animationScale
+            it[Keys.APP_OPEN_ANIMATION] = appOpenAnimation.name
+        }
+    }
+
     // ---------- Sicherung ----------
 
     /** Alle Einstellungen als JSON (für die Sicherung). */
@@ -94,6 +140,10 @@ class SettingsRepository(context: Context) {
             .put("appOpenAnimation", s.appOpenAnimation.name)
             .put("calendarWidget", s.calendarWidget)
             .put("weatherWidget", s.weatherWidget)
+            .put("iconStyle", s.iconStyle.name)
+            .put("iconSizeDp", s.iconSizeDp)
+            .put("showLabels", s.showLabels)
+            .put("homeStyle", s.homeStyle.name)
     }
 
     /** Stellt Einstellungen aus einer Sicherung wieder her. Fehlende Werte bleiben, wie sie sind. */
@@ -105,6 +155,10 @@ class SettingsRepository(context: Context) {
             json.optString("appOpenAnimation").takeIf { it.isNotEmpty() }?.let { prefs[Keys.APP_OPEN_ANIMATION] = it }
             if (json.has("calendarWidget")) prefs[Keys.CALENDAR_WIDGET] = json.getBoolean("calendarWidget")
             if (json.has("weatherWidget")) prefs[Keys.WEATHER_WIDGET] = json.getBoolean("weatherWidget")
+            json.optString("iconStyle").takeIf { it.isNotEmpty() }?.let { prefs[Keys.ICON_STYLE] = it }
+            if (json.has("iconSizeDp")) prefs[Keys.ICON_SIZE] = json.getInt("iconSizeDp")
+            if (json.has("showLabels")) prefs[Keys.SHOW_LABELS] = json.getBoolean("showLabels")
+            json.optString("homeStyle").takeIf { it.isNotEmpty() }?.let { prefs[Keys.HOME_STYLE] = it }
         }
     }
 }

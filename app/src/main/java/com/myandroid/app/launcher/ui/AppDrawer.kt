@@ -204,7 +204,7 @@ private fun DrawerAppTile(
                     alpha = if (isBeingDragged) 0.3f else 1f
                 },
         ) {
-            AppIcon(app = app, size = 54.dp, shape = iconShape)
+            AppIcon(app = app, size = LocalIconSize.current, shape = iconShape)
         }
     }
 }
@@ -240,7 +240,7 @@ private fun DrawerFolderTile(
             FolderIcon(
                 apps = folder.apps,
                 iconShape = iconShape,
-                size = 54.dp,
+                size = LocalIconSize.current,
                 background = MaterialTheme.colorScheme.surfaceContainerHighest,
             )
         }

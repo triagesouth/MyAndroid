@@ -23,6 +23,7 @@ import com.myandroid.app.engine.theme.ThemeSpec
 import com.myandroid.app.ui.animations.AnimationsScreen
 import com.myandroid.app.ui.dashboard.DashboardScreen
 import com.myandroid.app.ui.launchersetup.LauncherSetupScreen
+import com.myandroid.app.ui.presets.PresetsScreen
 import com.myandroid.app.ui.settings.SettingsScreen
 import com.myandroid.app.ui.theme.themedTween
 import com.myandroid.app.ui.themes.ThemeEditorScreen
@@ -42,6 +43,7 @@ object Routes {
     const val WIDGETS = "widgets"
     const val CONTROL_CENTER = "control_center"
     const val SETTINGS = "settings"
+    const val PRESETS = "presets"
 
     fun themeEdit(id: String, asCopy: Boolean) = "theme_edit/$id?copy=$asCopy"
 }
@@ -121,8 +123,34 @@ fun MyAndroidNavHost(
                 onBack = back,
             )
         }
+        composable(Routes.PRESETS) {
+            PresetsScreen(
+                settings = settings,
+                onApply = { preset ->
+                    scope.launch {
+                        settingsRepo.applyLook(
+                            themeId = preset.themeId,
+                            iconStyle = preset.iconStyle,
+                            iconSizeDp = preset.iconSizeDp,
+                            showLabels = preset.showLabels,
+                            homeStyle = preset.homeStyle,
+                            animationScale = preset.animationScale,
+                            appOpenAnimation = preset.appOpenAnimation,
+                        )
+                    }
+                },
+                onBack = back,
+            )
+        }
         composable(Routes.LAUNCHER) {
-            LauncherSetupScreen(onBack = back)
+            LauncherSetupScreen(
+                settings = settings,
+                onHomeStyle = { scope.launch { settingsRepo.setHomeStyle(it) } },
+                onIconStyle = { scope.launch { settingsRepo.setIconStyle(it) } },
+                onIconSize = { scope.launch { settingsRepo.setIconSize(it) } },
+                onShowLabels = { scope.launch { settingsRepo.setShowLabels(it) } },
+                onBack = back,
+            )
         }
         composable(Routes.ANIMATIONS) {
             AnimationsScreen(

@@ -77,6 +77,8 @@ fun GridTile(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(if (bounds != null) Modifier.trackBounds(bounds) else Modifier) { icon() }
+        // Auf dem Startbildschirm kann man die Namen ausblenden (Einstellung "Namen anzeigen").
+        if (onWallpaper && !LocalShowLabels.current) return@Column
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,

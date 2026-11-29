@@ -18,6 +18,24 @@ enum class AppOpenAnimation {
     SYSTEM,
 }
 
+/** Wie App-Symbole aussehen. */
+enum class IconStyle {
+    /** Originale, bunte Symbole. */
+    ORIGINAL,
+    /** Alle Symbole in der Akzentfarbe des Themes (wie "getönt" beim iPhone). */
+    TINTED,
+    /** Alle Symbole weiß auf mattem Glas. */
+    MONO,
+}
+
+/** Aufbau des Startbildschirms. */
+enum class HomeStyle {
+    /** Große Uhr oben, Apps unten über dem Dock. */
+    CLASSIC,
+    /** Wie beim iPhone: Widget-Karte oben, App-Raster darunter, Suche + Glas-Dock unten. */
+    IOS,
+}
+
 /**
  * Alle Einstellungen der App an einem Ort.
  * Das ist nur "Daten" – kein Code, der etwas anzeigt oder speichert.
@@ -32,4 +50,9 @@ data class AppSettings(
     /** Widgets auf dem Startbildschirm. */
     val calendarWidget: Boolean = false,
     val weatherWidget: Boolean = false,
+    /** Launcher-Aussehen */
+    val iconStyle: IconStyle = IconStyle.ORIGINAL,
+    val iconSizeDp: Int = 56,
+    val showLabels: Boolean = true,
+    val homeStyle: HomeStyle = HomeStyle.CLASSIC,
 )

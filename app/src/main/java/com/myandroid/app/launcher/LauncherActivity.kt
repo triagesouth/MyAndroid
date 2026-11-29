@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,6 +61,9 @@ import com.myandroid.app.launcher.ui.HomeEntry
 import com.myandroid.app.launcher.ui.HomeScreen
 import com.myandroid.app.launcher.ui.HomeWidgets
 import com.myandroid.app.launcher.ui.LauncherActions
+import com.myandroid.app.launcher.ui.LocalIconSize
+import com.myandroid.app.launcher.ui.LocalIconStyle
+import com.myandroid.app.launcher.ui.LocalShowLabels
 import com.myandroid.app.ui.theme.MyAndroidTheme
 import com.myandroid.app.ui.theme.themedTween
 import kotlin.math.roundToInt
@@ -88,6 +93,9 @@ class LauncherActivity : ComponentActivity() {
     private var folderPicker by mutableStateOf<FolderPicker?>(null)
     private var nameDialog by mutableStateOf<NameDialog?>(null)
     private var controlCenterOpen by mutableStateOf(false)
+
+    /** Zählt hoch, wann immer der Startbildschirm wieder erscheint → Einflug-Animation. */
+    private var entranceKey by mutableIntStateOf(0)
 
     /** Taschenlampe, Helligkeit, Lautstärke … für das Control Center. */
     private val systemControls by lazy { SystemControls(this) }
@@ -209,6 +217,12 @@ class LauncherActivity : ComponentActivity() {
             val onDrop: (DropResult) -> Unit = { result -> handleDrop(result, dockKeys, defaultFolderName) }
 
             MyAndroidTheme(spec = spec, darkTheme = darkTheme, animationScale = current.animationScale) {
+              // Aussehen der Symbole für den ganzen Launcher festlegen.
+              CompositionLocalProvider(
+                  LocalIconStyle provides current.iconStyle,
+                  LocalIconSize provides current.iconSizeDp.dp,
+                  LocalShowLabels provides current.showLabels,
+              ) {
                 Box(Modifier.fillMaxSize()) {
                     HomeScreen(
                         entries = homeEntries,
@@ -218,6 +232,8 @@ class LauncherActivity : ComponentActivity() {
                         drag = drag,
                         onDrop = onDrop,
                         onOpenControlCenter = { controlCenterOpen = true },
+                        homeStyle = current.homeStyle,
+                        entranceKey = entranceKey,
                         widgets = {
                             HomeWidgets(
                                 showCalendar = current.calendarWidget,
@@ -355,8 +371,15 @@ class LauncherActivity : ComponentActivity() {
                         null -> Unit
                     }
                 }
+              }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Zurück zum Startbildschirm (nach einer App oder beim Entsperren): Einflug-Animation.
+        entranceKey++
     }
 
     /**
