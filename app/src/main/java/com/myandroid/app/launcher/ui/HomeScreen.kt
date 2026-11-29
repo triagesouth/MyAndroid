@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -64,6 +67,7 @@ import com.myandroid.app.ui.theme.LocalAnimationScale
 import com.myandroid.app.ui.theme.opaqueSurfaceColor
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -90,15 +94,15 @@ fun HomeScreen(
     onOpenControlCenter: () -> Unit,
     /** Finger zieht die App-Liste hoch (Pixel, negativ = nach oben). */
     onDrawerDrag: (Float) -> Unit,
-    /** Finger losgelassen: App-Liste öffnen oder zurückfallen lassen. */
-    onDrawerRelease: () -> Unit,
+    /** Finger losgelassen (mit Tempo in Pixel/Sekunde): App-Liste öffnen oder zurückfallen lassen. */
+    onDrawerRelease: (velocity: Float) -> Unit,
     homeStyle: HomeStyle,
     dockStyle: DockStyle,
     clock: ClockConfig,
     entranceKey: Int,
     widgets: @Composable () -> Unit,
 ) {
-    val swipeThresholdPx = with(LocalDensity.current) { 60.dp.toPx() }
+    val swipeThresholdPx = with(LocalDensity.current) { 40.dp.toPx() }
     val entrance = rememberEntranceAnimation(entranceKey)
 
     Box(
@@ -106,29 +110,35 @@ fun HomeScreen(
             .fillMaxSize()
             // Senkrechtes Wischen überall auf dem Startbildschirm (auch über den Apps):
             // nach oben = App-Liste folgt dem Finger, nach unten = Control Center.
+            // Ein kurzer Wisch reicht: Entscheidend sind Strecke ODER Schwung (Tempo).
             .pointerInput(Unit) {
-                var total = 0f
-                var draggingDrawer = false
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        total = 0f
-                        draggingDrawer = false
-                    },
-                    onVerticalDrag = { _, amount ->
-                        total += amount
-                        if (total < 0f || draggingDrawer) {
-                            draggingDrawer = true
-                            onDrawerDrag(amount)
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val tracker = VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    var total = 0f
+                    var mode = 0 // 0 = noch offen, 1 = App-Liste, 2 = Control Center
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        // Ein App-Symbol (Ziehen) oder das seitliche Blättern hat übernommen.
+                        if (change.isConsumed && mode == 0) return@awaitEachGesture
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        val dy = change.position.y - change.previousPosition.y
+                        total += dy
+                        val sideways = abs(change.position.x - down.position.x)
+                        if (mode == 0 && abs(total) > viewConfiguration.touchSlop && abs(total) > sideways) {
+                            mode = if (total < 0) 1 else 2
                         }
-                    },
-                    onDragEnd = {
-                        when {
-                            draggingDrawer -> onDrawerRelease()
-                            total > swipeThresholdPx -> onOpenControlCenter()
-                        }
-                    },
-                    onDragCancel = { if (draggingDrawer) onDrawerRelease() },
-                )
+                        if (mode == 1) onDrawerDrag(dy)
+                        if (mode != 0) change.consume()
+                    }
+                    val velocity = tracker.calculateVelocity().y
+                    when (mode) {
+                        1 -> onDrawerRelease(velocity)
+                        2 -> if (total > swipeThresholdPx || velocity > 900f) onOpenControlCenter()
+                    }
+                }
             },
     ) {
         // Unterste Ebene: langes Drücken auf freie Flächen öffnet MyAndroid.

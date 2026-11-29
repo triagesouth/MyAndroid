@@ -28,12 +28,12 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_section_appearance">Erscheinungsbild</string>
     <string name="settings_mode">Modus</string>
-    <string name="settings_mode_desc">Hell, dunkel oder wie am Handy eingestellt</string>
+    <string name="settings_mode_desc"></string>
     <string name="mode_system">System</string>
     <string name="mode_light">Hell</string>
     <string name="mode_dark">Dunkel</string>
     <string name="settings_section_language">Sprache</string>
-    <string name="settings_language_desc">Sprache von MyAndroid</string>
+    <string name="settings_language_desc"></string>
     <string name="language_system">System</string>
     <string name="settings_section_device">Über dieses Gerät</string>
     <string name="device_model">Modell</string>
@@ -41,7 +41,7 @@
 
     <!-- Themes -->
     <string name="themes_title">Themes</string>
-    <string name="themes_hint">Tippen zum Verwenden. Gedrückt halten: bearbeiten, kopieren, exportieren.</string>
+    <string name="themes_hint">Tippen = verwenden · Halten = mehr</string>
     <string name="theme_wallpaper_name">Wallpaper</string>
     <string name="theme_wallpaper_desc">Farben aus deinem Hintergrundbild</string>
     <string name="theme_samsung_name">Samsung-Stil</string>
@@ -57,8 +57,8 @@
     <string name="launcher_title">Launcher</string>
     <string name="launcher_status_active">MyAndroid ist dein Startbildschirm ✓</string>
     <string name="launcher_status_inactive">Samsung ist dein Startbildschirm</string>
-    <string name="launcher_status_active_desc">Drück die Home-Taste, um ihn zu sehen.</string>
-    <string name="launcher_status_inactive_desc">Probier MyAndroid zuerst aus – oder mach es direkt zum Startbildschirm.</string>
+    <string name="launcher_status_active_desc">Home-Taste drücken.</string>
+    <string name="launcher_status_inactive_desc">Erst testen oder direkt verwenden.</string>
     <string name="launcher_try">Ausprobieren (ändert nichts)</string>
     <string name="launcher_set_default">Als Startbildschirm verwenden</string>
     <string name="launcher_back_to_samsung">Zurück zu Samsung (One UI Home)</string>
@@ -99,19 +99,19 @@
     <string name="anim_title">Animationen</string>
     <string name="anim_section_app">MyAndroid-Animationen</string>
     <string name="anim_speed">Tempo</string>
-    <string name="anim_speed_desc">Ordner, App-Liste, Seiten und Theme-Wechsel</string>
+    <string name="anim_speed_desc">Ordner, Listen, Seiten, Themes</string>
     <string name="speed_off">Aus</string>
     <string name="speed_fast">Schnell</string>
     <string name="speed_normal">Normal</string>
     <string name="speed_slow">Langsam</string>
     <string name="anim_open">Apps öffnen</string>
-    <string name="anim_open_desc">Wie sich eine App im Launcher öffnet</string>
+    <string name="anim_open_desc">Beim Antippen einer App</string>
     <string name="open_scale">Wachsen</string>
     <string name="open_reveal">Aufdecken</string>
     <string name="open_system">Samsung</string>
     <string name="anim_section_system">System-Animationen (ganzes Handy)</string>
-    <string name="anim_system_desc">Ändert das Animationstempo des ganzen Handys – auch in anderen Apps.</string>
-    <string name="anim_system_locked">Android erlaubt das nur nach einer einmaligen Freigabe vom PC aus (ohne Root). Führe diesen Befehl einmal aus, während das Handy verbunden ist:</string>
+    <string name="anim_system_desc">Gilt fürs ganze Handy.</string>
+    <string name="anim_system_locked">Einmal am PC freischalten:</string>
     <string name="themes_section_builtin">Eingebaut</string>
     <string name="themes_section_custom">Deine Themes</string>
     <string name="theme_copy_edit">Kopieren &amp; bearbeiten</string>
@@ -145,11 +145,11 @@
     <string name="font_mono">Mono</string>
     <string name="editor_weight">Überschrift-Stärke</string>
     <string name="settings_section_backup">Sicherung</string>
-    <string name="backup_desc">Speichert deine Themes, den Startbildschirm, Ordner und Einstellungen in einer Datei.</string>
+    <string name="backup_desc">Alles in einer Datei.</string>
     <string name="backup_create">Sicherung erstellen</string>
     <string name="backup_restore">Sicherung wiederherstellen</string>
     <string name="backup_restore_title">Sicherung wiederherstellen?</string>
-    <string name="backup_restore_msg">Das ersetzt deine aktuellen Themes, den Startbildschirm, Ordner und Einstellungen.</string>
+    <string name="backup_restore_msg">Ersetzt deine aktuelle Einrichtung.</string>
     <string name="backup_restore_confirm">Wiederherstellen</string>
     <string name="backup_done">Sicherung gespeichert</string>
     <string name="backup_restored">Sicherung wiederhergestellt</string>
@@ -167,17 +167,17 @@
     <string name="cc_brightness">Helligkeit</string>
     <string name="cc_volume">Medien-Lautstärke</string>
     <string name="cc_allow_settings">Helligkeit &amp; Drehen erlauben</string>
-    <string name="cc_info_how">Auf dem MyAndroid-Startbildschirm irgendwo nach unten wischen öffnet das Control Center. Nach oben wischen oder daneben tippen schließt es.</string>
-    <string name="cc_info_limits">Android erlaubt normalen Apps nicht, WLAN oder Bluetooth direkt zu schalten – diese Knöpfe öffnen das passende System-Fenster. Samsungs eigenes Schnellmenü bleibt, wie es ist.</string>
+    <string name="cc_info_how">Auf dem Startbildschirm nach unten wischen.</string>
+    <string name="cc_info_limits">WLAN und Bluetooth öffnen das System-Fenster.</string>
     <string name="cc_info_allowed">✓ Helligkeit und Drehen können gesteuert werden.</string>
-    <string name="cc_info_not_allowed">Für Helligkeit und Drehen braucht Android einmal deine Erlaubnis („Systemeinstellungen ändern“).</string>
+    <string name="cc_info_not_allowed">Helligkeit &amp; Drehen brauchen eine Erlaubnis.</string>
     <string name="widgets_title">Widgets</string>
-    <string name="widgets_desc">Kleine Info-Karten unter der Uhr auf dem MyAndroid-Startbildschirm.</string>
+    <string name="widgets_desc">Erscheinen unter der Uhr.</string>
     <string name="widgets_section_home">Startbildschirm</string>
     <string name="widget_calendar">Nächster Termin</string>
-    <string name="widget_calendar_desc">Aus deinem Kalender (nur lesen)</string>
+    <string name="widget_calendar_desc">Nächster Termin</string>
     <string name="widget_weather">Wetter</string>
-    <string name="widget_weather_desc">Von Open-Meteo. Nur dein ungefährer Ort (~10 km) wird gesendet.</string>
+    <string name="widget_weather_desc">Open-Meteo</string>
     <string name="widget_loading">Lädt …</string>
     <string name="widget_no_events">Keine Termine</string>
     <string name="widget_next_days">Nächste 7 Tage</string>
@@ -198,11 +198,11 @@
     <string name="search">Suche</string>
     <string name="look_title">Aussehen</string>
     <string name="look_home_style">Aufbau des Startbildschirms</string>
-    <string name="look_home_style_desc">Klassisch mit großer Uhr oder wie beim iPhone</string>
+    <string name="look_home_style_desc"></string>
     <string name="home_style_classic">Klassisch</string>
     <string name="home_style_ios">iPhone</string>
     <string name="look_icon_style">Symbol-Stil</string>
-    <string name="look_icon_style_desc">Bunt, alle in deiner Akzentfarbe oder alle weiß</string>
+    <string name="look_icon_style_desc"></string>
     <string name="icon_style_original">Original</string>
     <string name="icon_style_tinted">Getönt</string>
     <string name="icon_style_mono">Weiß</string>
@@ -210,9 +210,9 @@
     <string name="look_show_labels">App-Namen anzeigen</string>
     <string name="presets_title">Fertige Looks</string>
     <string name="presets_desc">iPhone, Samsung, Glas und mehr mit einem Tipp</string>
-    <string name="presets_hint">Ein Tipp ändert Theme, Startbildschirm, Symbole und Animationen auf einmal. Deine Apps, Ordner und eigenen Themes bleiben.</string>
+    <string name="presets_hint"></string>
     <string name="preset_apply_title">„%1$s“ verwenden?</string>
-    <string name="preset_apply_msg">Theme, Aufbau des Startbildschirms, Symbol-Stil und Animationen werden umgestellt. Apps, Ordner und eigene Themes bleiben. Du kannst jederzeit zurückwechseln.</string>
+    <string name="preset_apply_msg">Ändert Theme, Aufbau, Symbole und Animationen. Apps und Ordner bleiben.</string>
     <string name="preset_apply">Verwenden</string>
     <string name="preset_iphone">iPhone</string>
     <string name="preset_iphone_desc">iOS-Farben, große Symbole, Widget-Karte und Glas-Dock</string>
@@ -249,7 +249,7 @@
     <string name="drawer_web_search">„%1$s“ im Web suchen</string>
     <string name="apps_section">Apps</string>
     <string name="auto_add_apps">Neue Apps auf den Startbildschirm</string>
-    <string name="auto_add_apps_desc">Neu installierte Apps erscheinen automatisch, wie beim iPhone</string>
+    <string name="auto_add_apps_desc">Wie beim iPhone</string>
     <string name="fill_home">Alle Apps auf den Startbildschirm legen</string>
     <string name="fill_home_done">Alle Apps liegen jetzt auf dem Startbildschirm</string>
     <string name="cc_vibrate">Vibration</string>
@@ -275,21 +275,21 @@
     <string name="weather_offline">Kein Internet – tippen</string>
     <string name="widget_calendar_no_permission">Kalender nicht erlaubt</string>
     <string name="widget_battery">Akku</string>
-    <string name="widget_battery_desc">Akkustand und Laden</string>
+    <string name="widget_battery_desc">Stand &amp; Laden</string>
     <string name="widget_charging">Lädt</string>
     <string name="widget_alarm">Nächster Wecker</string>
-    <string name="widget_alarm_desc">Aus deiner Wecker-App</string>
+    <string name="widget_alarm_desc">Nächste Weckzeit</string>
     <string name="widget_no_alarm">Kein Wecker</string>
     <string name="widget_music">Musik</string>
-    <string name="widget_music_desc">Abspielen/Pause und nächster Titel</string>
+    <string name="widget_music_desc">Abspielen, Pause, Weiter</string>
     <string name="widget_storage">Speicher</string>
-    <string name="widget_storage_desc">Freier Platz auf dem Handy</string>
+    <string name="widget_storage_desc">Freier Platz</string>
     <string name="widget_storage_free">frei von %1$s GB</string>
     <string name="widget_world_clock">Weltuhr</string>
-    <string name="widget_world_clock_desc">Uhrzeit in einer anderen Stadt</string>
+    <string name="widget_world_clock_desc">Andere Zeitzone</string>
     <string name="weather_place_title">Wetter-Ort</string>
     <string name="weather_place_device">Standort des Handys (ungefähr)</string>
-    <string name="weather_place_desc">Wähle eine feste Stadt – dann braucht es keine Standort-Erlaubnis. Nur der eingegebene Stadtname wird an Open-Meteo gesendet.</string>
+    <string name="weather_place_desc">Feste Stadt = kein Standort nötig. Nur der Stadtname wird gesendet.</string>
     <string name="weather_place_search">Stadt suchen</string>
     <string name="weather_place_use_device">Stattdessen Handy-Standort verwenden</string>
     <string name="drawer_tab_all">Alle</string>
@@ -305,8 +305,8 @@
     <string name="edit_app_icon">Symbol wählen</string>
     <string name="edit_app_reset">Auf Original zurücksetzen</string>
     <string name="icon_pack_title">Symbolpaket</string>
-    <string name="icon_pack_desc">Ändert alle Symbole auf einmal. Einzelne Symbole kannst du trotzdem ändern.</string>
-    <string name="icon_pack_none_installed">Kein Symbolpaket installiert. Installiere ein kostenloses aus dem Play Store (Suche: „icon pack“) – es erscheint dann hier.</string>
+    <string name="icon_pack_desc">Ändert alle Symbole.</string>
+    <string name="icon_pack_none_installed">Noch kein Symbolpaket – im Play Store „icon pack“ suchen.</string>
     <string name="icon_pack_off">Keins (Original-Symbole)</string>
     <string name="look_dock_style">Dock</string>
     <string name="dock_glass">Glas</string>
@@ -339,4 +339,24 @@
     <string name="preset_pastel_desc">Sanfte Farben, langsame weiche Animationen</string>
     <string name="preset_neon">Neon</string>
     <string name="preset_neon_desc">Cyberpunk, eckige Symbole, schnell</string>
+
+    <!-- Version 1.2 -->
+    <string name="organize_title">Apps ordnen</string>
+    <string name="organize_categories">Nach Kategorie</string>
+    <string name="organize_categories_sub">Ordner wie Soziales, Spiele, Musik</string>
+    <string name="organize_alpha">A–Z</string>
+    <string name="organize_alpha_sub">Alle Apps einzeln, alphabetisch</string>
+    <string name="organize_confirm">Ersetzt die Anordnung deines Startbildschirms. Tipp: vorher sichern.</string>
+    <string name="organize_done">Fertig – Home-Taste drücken</string>
+    <string name="presets_looks">Looks</string>
+    <string name="cat_social">Soziales</string>
+    <string name="cat_media">Musik &amp; Video</string>
+    <string name="cat_photos">Fotos</string>
+    <string name="cat_games">Spiele</string>
+    <string name="cat_internet">Internet</string>
+    <string name="cat_productivity">Produktivität</string>
+    <string name="cat_school">Schule</string>
+    <string name="cat_info">Info &amp; Geld</string>
+    <string name="cat_tools">Werkzeuge</string>
+    <string name="cat_other">Sonstiges</string>
 </resources>

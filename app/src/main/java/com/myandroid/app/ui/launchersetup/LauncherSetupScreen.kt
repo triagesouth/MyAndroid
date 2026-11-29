@@ -202,24 +202,6 @@ fun LauncherSetupScreen(
                 Text(stringResource(if (isHome) R.string.launcher_back_to_samsung else R.string.launcher_choose_in_settings))
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.launcher_howto_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.launcher_howto_swipe), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.launcher_howto_swipe_down), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.launcher_howto_drag), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.launcher_howto_longpress_app), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.launcher_howto_longpress_home), style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        stringResource(R.string.launcher_howto_back),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
         }
     }
 }

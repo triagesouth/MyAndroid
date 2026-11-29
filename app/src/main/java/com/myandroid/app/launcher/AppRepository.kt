@@ -64,6 +64,8 @@ data class LauncherApp(
     /** Einfarbige Version des Symbols (nur Form, ohne Farbe) – für getönte Symbole. null = gibt es nicht. */
     val monoIcon: ImageBitmap? = null,
     val profile: AppProfile = AppProfile.MAIN,
+    /** Kategorie, die die App selbst angibt (ApplicationInfo.CATEGORY_…), -1 = keine. */
+    val category: Int = -1,
 ) {
     /** Eindeutiger Name dieser App – so speichern wir, wo sie liegt. */
     val key: String = component.flattenToString() + "#" + userSerial
@@ -182,6 +184,7 @@ class AppRepository(
                     isSystemApp = (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                     monoIcon = renderMono(drawable, iconSizePx),
                     profile = profile,
+                    category = info.applicationInfo.category,
                 )
             }
         }.sortedBy { it.label.lowercase() }

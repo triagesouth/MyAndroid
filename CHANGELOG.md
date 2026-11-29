@@ -1,5 +1,12 @@
 # MyAndroid – Versionen
 
+## 1.2.0 (29.11.2026)
+
+- Wischen: ein kurzer Wisch oder Schwung öffnet/schließt die App-Liste; in der Liste ganz oben nach unten ziehen schließt sie
+- Control Center neu im iPhone-Stil: Verbindungen, Musik, Schalter, große Regler
+- Apps ordnen: nach Kategorie (Ordner) oder A–Z
+- Neue Startseite mit Kacheln, deutlich weniger Text
+
 ## 1.1.0 (29.11.2026)
 
 - Eigenes App-Symbol (auch als getöntes/einfarbiges Symbol)

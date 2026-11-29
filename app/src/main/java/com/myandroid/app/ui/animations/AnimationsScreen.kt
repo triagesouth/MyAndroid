@@ -150,7 +150,7 @@ fun <T> ChoiceRow(
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        if (description != null) {
+        if (!description.isNullOrBlank()) {
             Text(
                 description,
                 style = MaterialTheme.typography.bodyMedium,

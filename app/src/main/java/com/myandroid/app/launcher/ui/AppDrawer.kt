@@ -45,17 +45,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.engine.theme.IconShape
@@ -87,7 +93,7 @@ fun AppDrawer(
     suggestions: List<LauncherApp> = emptyList(),
     /** Am Griff ziehen: die Liste folgt dem Finger nach unten. */
     onHandleDrag: (Float) -> Unit = {},
-    onHandleRelease: () -> Unit = {},
+    onHandleRelease: (velocity: Float) -> Unit = {},
     workApps: List<LauncherApp> = emptyList(),
     privateApps: List<LauncherApp> = emptyList(),
     privateSpace: PrivateSpace? = null,
@@ -119,6 +125,40 @@ fun AppDrawer(
 
     BackHandler(onBack = onClose)
 
+    // Ist die Liste ganz oben und man zieht weiter nach unten, folgt die ganze App-Liste dem Finger.
+    val currentDrag by rememberUpdatedState(onHandleDrag)
+    val currentRelease by rememberUpdatedState(onHandleRelease)
+    val pullToClose = remember {
+        object : NestedScrollConnection {
+            var pulling = false
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // Schon am Ziehen und wieder nach oben: erst die Liste zurückholen
+                if (pulling && available.y < 0f) {
+                    currentDrag(available.y)
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                    pulling = true
+                    currentDrag(available.y)
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (!pulling) return Velocity.Zero
+                pulling = false
+                currentRelease(available.y)
+                return available
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -133,8 +173,8 @@ fun AppDrawer(
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onVerticalDrag = { _, dragAmount -> onHandleDrag(dragAmount) },
-                        onDragEnd = { onHandleRelease() },
-                        onDragCancel = { onHandleRelease() },
+                        onDragEnd = { onHandleRelease(0f) },
+                        onDragCancel = { onHandleRelease(0f) },
                     )
                 },
             contentAlignment = Alignment.Center,
@@ -221,7 +261,9 @@ fun AppDrawer(
 
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(if (asList) 1 else 4),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(pullToClose),
                 contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(if (asList) 2.dp else 8.dp),
             ) {

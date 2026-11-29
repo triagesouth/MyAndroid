@@ -199,11 +199,16 @@ class LauncherActivity : ComponentActivity() {
             // Nur neu zeichnen, wenn die Liste sichtbar/unsichtbar wird – nicht bei jedem Bild der Animation.
             val drawerVisible by remember { derivedStateOf { drawerProgress.value > 0.001f } }
             val dragDrawer: (Float) -> Unit = { deltaPx ->
-                uiScope.launch { drawerProgress.snapTo((drawerProgress.value - deltaPx / screenHeightPx * 1.4f).coerceIn(0f, 1f)) }
+                uiScope.launch { drawerProgress.snapTo((drawerProgress.value - deltaPx / screenHeightPx * 2.2f).coerceIn(0f, 1f)) }
             }
-            val releaseDrawer: () -> Unit = {
-                // Schon ein Viertel hochgezogen → ganz öffnen, sonst zurückfallen.
-                val open = if (drawerOpen) drawerProgress.value > 0.75f else drawerProgress.value > 0.25f
+            val releaseDrawer: (Float) -> Unit = { velocity ->
+                // Schneller Schwung entscheidet sofort; sonst reicht ein kleines Stück (15 %).
+                val open = when {
+                    velocity < -700f -> true
+                    velocity > 700f -> false
+                    drawerOpen -> drawerProgress.value > 0.85f
+                    else -> drawerProgress.value > 0.15f
+                }
                 if (open == drawerOpen) {
                     uiScope.launch { drawerProgress.animateTo(if (open) 1f else 0f, drawerSpring) }
                 }

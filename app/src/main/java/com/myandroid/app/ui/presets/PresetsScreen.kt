@@ -23,7 +23,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -162,9 +164,11 @@ private fun LookPreset.matches(s: AppSettings) =
 fun PresetsScreen(
     settings: AppSettings,
     onApply: (LookPreset) -> Unit,
+    onOrganize: (OrganizeMode) -> Unit,
     onBack: () -> Unit,
 ) {
     var pending by remember { mutableStateOf<LookPreset?>(null) }
+    var pendingOrganize by remember { mutableStateOf<OrganizeMode?>(null) }
 
     SettingsScaffold(title = stringResource(R.string.presets_title), onBack = onBack) {
         LazyVerticalGrid(
@@ -174,18 +178,33 @@ fun PresetsScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.presets_hint),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
+            // Apps ordnen
+            item(span = { GridItemSpan(maxLineSpan) }) { GroupTitle(stringResource(R.string.organize_title)) }
+            item { OrganizeCard(OrganizeMode.CATEGORIES, Icons.Rounded.Category) { pendingOrganize = OrganizeMode.CATEGORIES } }
+            item { OrganizeCard(OrganizeMode.ALPHABETICAL, Icons.Rounded.SortByAlpha) { pendingOrganize = OrganizeMode.ALPHABETICAL } }
+
+            // Looks
+            item(span = { GridItemSpan(maxLineSpan) }) { GroupTitle(stringResource(R.string.presets_looks)) }
             items(lookPresets, key = { it.id }) { preset ->
                 PresetCard(preset, active = preset.matches(settings), onClick = { pending = preset })
             }
         }
+    }
+
+    pendingOrganize?.let { mode ->
+        AlertDialog(
+            onDismissRequest = { pendingOrganize = null },
+            containerColor = opaqueSurfaceColor(),
+            title = { Text(stringResource(mode.title)) },
+            text = { Text(stringResource(R.string.organize_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingOrganize = null
+                    onOrganize(mode)
+                }) { Text(stringResource(R.string.preset_apply)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingOrganize = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     pending?.let { preset ->
@@ -201,6 +220,48 @@ fun PresetsScreen(
                 }) { Text(stringResource(R.string.preset_apply)) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** Wie die Apps geordnet werden sollen. */
+enum class OrganizeMode(@param:StringRes val title: Int, @param:StringRes val subtitle: Int) {
+    CATEGORIES(R.string.organize_categories, R.string.organize_categories_sub),
+    ALPHABETICAL(R.string.organize_alpha, R.string.organize_alpha_sub),
+}
+
+@Composable
+private fun GroupTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+    )
+}
+
+@Composable
+private fun OrganizeCard(mode: OrganizeMode, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .background(MaterialTheme.colorScheme.primary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary) }
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(mode.title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(mode.subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

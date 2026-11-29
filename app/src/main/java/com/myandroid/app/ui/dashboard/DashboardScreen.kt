@@ -2,6 +2,7 @@ package com.myandroid.app.ui.dashboard
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +18,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Animation
@@ -29,14 +32,14 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,125 +48,123 @@ import com.myandroid.app.R
 import com.myandroid.app.ui.navigation.Routes
 import com.myandroid.app.ui.theme.themedBackground
 
-/** Ein Baustein (Modul) von MyAndroid auf der Startseite. */
+/** Ein Baustein auf der Startseite: Symbol, Name, Farbe, Ziel. */
 private data class Module(
     @param:StringRes val title: Int,
-    @param:StringRes val description: Int,
     val icon: ImageVector,
+    val color: Color,
     val route: String,
 )
 
 private val modules = listOf(
-    Module(R.string.presets_title, R.string.presets_desc, Icons.Rounded.AutoAwesome, Routes.PRESETS),
-    Module(R.string.module_launcher, R.string.module_launcher_desc, Icons.Rounded.Home, Routes.LAUNCHER),
-    Module(R.string.module_animations, R.string.module_animations_desc, Icons.Rounded.Animation, Routes.ANIMATIONS),
-    Module(R.string.module_widgets, R.string.module_widgets_desc, Icons.Rounded.Widgets, Routes.WIDGETS),
-    Module(R.string.module_control_center, R.string.module_control_center_desc, Icons.Rounded.Tune, Routes.CONTROL_CENTER),
-    Module(R.string.module_settings, R.string.module_settings_desc, Icons.Rounded.Settings, Routes.SETTINGS),
+    Module(R.string.presets_title, Icons.Rounded.AutoAwesome, Color(0xFFFF9F0A), Routes.PRESETS),
+    Module(R.string.module_launcher, Icons.Rounded.Home, Color(0xFF0A84FF), Routes.LAUNCHER),
+    Module(R.string.module_widgets, Icons.Rounded.Widgets, Color(0xFF30D158), Routes.WIDGETS),
+    Module(R.string.module_control_center, Icons.Rounded.Tune, Color(0xFF5E5CE6), Routes.CONTROL_CENTER),
+    Module(R.string.module_animations, Icons.Rounded.Animation, Color(0xFFFF375F), Routes.ANIMATIONS),
+    Module(R.string.module_settings, Icons.Rounded.Settings, Color(0xFF8E8E93), Routes.SETTINGS),
 )
 
-/** Die Startseite von MyAndroid: alle Module auf einen Blick. */
+/** Startseite: oben das aktive Theme, darunter alle Bereiche als Kacheln. */
 @Composable
 fun DashboardScreen(
     activeThemeName: String,
     onOpen: (route: String) -> Unit,
 ) {
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
         modifier = Modifier
             .fillMaxSize()
             .themedBackground()
-            // Platz für Uhrzeit/Akku oben und die Navigationsleiste unten lassen.
             .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Column(modifier = Modifier.padding(start = 4.dp, bottom = 20.dp)) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.dashboard_tagline),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            )
+        }
+
+        // Großes Theme-Feld
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable { onOpen(Routes.THEMES) }
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.module_themes),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    )
+                    Text(
+                        activeThemeName,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         }
 
-        item {
-            ModuleCard(
-                title = stringResource(R.string.module_themes),
-                description = stringResource(R.string.module_themes_active, activeThemeName),
-                icon = Icons.Rounded.Palette,
-                highlighted = true,
-                onClick = { onOpen(Routes.THEMES) },
-            )
-        }
-
         items(modules) { module ->
-            ModuleCard(
-                title = stringResource(module.title),
-                description = stringResource(module.description),
-                icon = module.icon,
-                highlighted = false,
-                onClick = { onOpen(module.route) },
-            )
+            ModuleTile(module) { onOpen(module.route) }
         }
     }
 }
 
+/** Kachel: farbiges Symbol oben links, Name unten – kein Fließtext. */
 @Composable
-private fun ModuleCard(
-    title: String,
-    description: String,
-    icon: ImageVector,
-    highlighted: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = if (highlighted) {
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    } else {
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    }
-    val accent = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-    val onAccent = if (highlighted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondary
-
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = colors,
+private fun ModuleTile(module: Module, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(118.dp)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(module.color),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(accent, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = onAccent)
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (highlighted) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+            Icon(module.icon, contentDescription = null, tint = Color.White)
         }
+        Text(
+            stringResource(module.title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
     }
 }

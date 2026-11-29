@@ -20,9 +20,12 @@ import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.themes.resolveTheme
 import com.myandroid.app.engine.theme.ThemeFactory
 import com.myandroid.app.engine.theme.ThemeSpec
+import com.myandroid.app.launcher.AppProfile
+import com.myandroid.app.launcher.categorize
 import com.myandroid.app.ui.animations.AnimationsScreen
 import com.myandroid.app.ui.dashboard.DashboardScreen
 import com.myandroid.app.ui.launchersetup.LauncherSetupScreen
+import com.myandroid.app.ui.presets.OrganizeMode
 import com.myandroid.app.ui.presets.PresetsScreen
 import com.myandroid.app.ui.settings.SettingsScreen
 import com.myandroid.app.ui.theme.themedTween
@@ -128,6 +131,25 @@ fun MyAndroidNavHost(
         composable(Routes.PRESETS) {
             PresetsScreen(
                 settings = settings,
+                onOrganize = { mode ->
+                    scope.launch {
+                        val data = app.appRepository.data.filterNotNull().first()
+                        val layoutNow = app.launcherLayoutRepository.layout.first()
+                        val dockKeys = (layoutNow.dock ?: data.dock.map { it.key }).toSet()
+                        val apps = data.apps
+                            .filter { it.profile != AppProfile.PRIVATE && it.key !in dockKeys }
+                            .sortedBy { it.label.lowercase() }
+                        when (mode) {
+                            OrganizeMode.CATEGORIES -> app.launcherLayoutRepository.organizeByCategory(
+                                apps.groupBy { categorize(it) }
+                                    .toSortedMap(compareBy { it.ordinal })
+                                    .map { (category, list) -> context.getString(category.label) to list.map { it.key } },
+                            )
+                            OrganizeMode.ALPHABETICAL -> app.launcherLayoutRepository.organizeAlphabetically(apps.map { it.key })
+                        }
+                        android.widget.Toast.makeText(context, context.getString(R.string.organize_done), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onApply = { preset ->
                     scope.launch {
                         settingsRepo.applyLook(

@@ -320,6 +320,35 @@ class LauncherLayoutRepository(context: Context) {
         }
     }
 
+    // ---------- Automatisch ordnen ----------
+
+    /**
+     * Ersetzt den Startbildschirm durch Ordner nach Kategorie (je Gruppe ein Ordner,
+     * einzelne Apps bleiben einzeln). Die App-Liste bekommt dieselben Ordner.
+     * @param groups (Ordnername, App-Schlüssel) in der gewünschten Reihenfolge
+     */
+    suspend fun organizeByCategory(groups: List<Pair<String, List<String>>>) {
+        val homeItems = groups.flatMap { (name, keys) ->
+            if (keys.size >= 2) {
+                listOf(HomeItem.Folder(UUID.randomUUID().toString(), name, keys))
+            } else {
+                keys.map { HomeItem.App(it) }
+            }
+        }
+        updateHome { homeItems }
+        updateDrawerFolders {
+            groups.filter { it.second.size >= 2 }.map { (name, keys) ->
+                HomeItem.Folder(UUID.randomUUID().toString(), name, keys)
+            }
+        }
+    }
+
+    /** Ersetzt den Startbildschirm durch alle Apps einzeln, alphabetisch. Ordner werden aufgelöst. */
+    suspend fun organizeAlphabetically(keysInOrder: List<String>) {
+        updateHome { keysInOrder.map { HomeItem.App(it) } }
+        updateDrawerFolders { emptyList() }
+    }
+
     // ---------- Vorschläge (zuletzt/oft benutzt) ----------
 
     private fun readLaunchCounts(prefs: Preferences): Map<String, Int> = try {
