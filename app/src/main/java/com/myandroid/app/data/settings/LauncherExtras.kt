@@ -43,6 +43,8 @@ data class LauncherExtras(
     val showBadges: Boolean = true,
     /** Animierte Insel oben bei neuen Mitteilungen. */
     val notificationIsland: Boolean = false,
+    /** Auf dem Startbildschirm: Wischen vom oberen Rand öffnet das MyAndroid Control Center statt Samsungs Menü. */
+    val replaceShade: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("homeColumns", homeColumns)
@@ -60,6 +62,7 @@ data class LauncherExtras(
         .put("privateFolderHidden", privateFolderHidden)
         .put("showBadges", showBadges)
         .put("notificationIsland", notificationIsland)
+        .put("replaceShade", replaceShade)
 
     companion object {
         private inline fun <reified T : Enum<T>> enumOrNull(name: String?): T? =
@@ -86,6 +89,7 @@ data class LauncherExtras(
                 privateFolderHidden = json.optBoolean("privateFolderHidden", false),
                 showBadges = json.optBoolean("showBadges", true),
                 notificationIsland = json.optBoolean("notificationIsland", false),
+                replaceShade = json.optBoolean("replaceShade", true),
             )
         }
     }

@@ -114,6 +114,7 @@ fun LauncherExtrasSection(
     }
 
     SettingsCard {
+        SwitchRow(R.string.extras_replace_shade, extras.replaceShade) { v -> onChange { it.copy(replaceShade = v) } }
         SwitchRow(R.string.extras_search_pill, extras.showSearchPill) { v -> onChange { it.copy(showSearchPill = v) } }
         SwitchRow(R.string.extras_page_dots, extras.showPageDots) { v -> onChange { it.copy(showPageDots = v) } }
         SwitchRow(R.string.extras_label_shadow, extras.labelShadow) { v -> onChange { it.copy(labelShadow = v) } }

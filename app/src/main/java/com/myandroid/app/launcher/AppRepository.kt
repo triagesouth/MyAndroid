@@ -153,7 +153,10 @@ class AppRepository(
         val iconSizePx = (context.resources.displayMetrics.density * 64).toInt()
         val density = context.resources.displayMetrics.densityDpi
         var privateSpace: PrivateSpace? = null
-        val apps = userManager.userProfiles.flatMap { user ->
+        // LauncherApps.profiles enthält – anders als UserManager – auch den privaten Bereich
+        // (bei Samsung: der Sichere Ordner), sofern MyAndroid der Startbildschirm ist.
+        val profiles = runCatching { launcherApps.profiles }.getOrNull()?.takeIf { it.isNotEmpty() } ?: userManager.userProfiles
+        val apps = profiles.flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
             val profile = profileOf(user)
             if (profile == AppProfile.PRIVATE) {

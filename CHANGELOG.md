@@ -1,5 +1,10 @@
 # MyAndroid – Versionen
 
+## 1.4.1 (29.11.2026)
+
+- Samsungs Sicherer Ordner (privater Bereich) erscheint jetzt als Tab in der App-Liste
+- Startbildschirm: Wischen vom oberen Rand öffnet das MyAndroid Control Center statt Samsungs Menü (abschaltbar)
+
 ## 1.4.0 (29.11.2026)
 
 - Control Center deckend und dunkel, Hintergrund wird (wo möglich) weichgezeichnet

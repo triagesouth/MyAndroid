@@ -294,7 +294,7 @@
     <string name="weather_place_use_device">Stattdessen Handy-Standort verwenden</string>
     <string name="drawer_tab_all">Alle</string>
     <string name="drawer_tab_work">Arbeit</string>
-    <string name="drawer_tab_private">Privat</string>
+    <string name="drawer_tab_private">Sicherer Ordner</string>
     <string name="private_locked">Dein privater Bereich ist gesperrt</string>
     <string name="private_unlock">Entsperren</string>
     <string name="private_lock">Privaten Bereich sperren</string>
@@ -402,4 +402,7 @@
     <string name="notifications_island">Animierte Insel</string>
     <string name="notifications_allow_overlay">„Über anderen Apps anzeigen“ erlauben</string>
     <string name="notifications_tip">Tipp: Schalte Samsungs Pop-ups für eine App aus (Einstellungen → Benachrichtigungen → App → Pop-up aus), dann erscheint nur die Insel.</string>
+
+    <!-- Version 1.4.1 -->
+    <string name="extras_replace_shade">Wischen von oben öffnet Control Center</string>
 </resources>

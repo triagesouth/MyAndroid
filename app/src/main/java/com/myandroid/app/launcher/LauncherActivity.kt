@@ -8,6 +8,8 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -131,6 +133,11 @@ class LauncherActivity : ComponentActivity() {
     /** App, deren Name/Symbol gerade bearbeitet wird. */
     private var editingApp by mutableStateOf<LauncherApp?>(null)
 
+    /** Soll das Wischen vom oberen Rand unser Control Center öffnen? (aus den Einstellungen) */
+    private var replaceShade = true
+    private var statusBarVisible = true
+    private var lastHideAt = 0L
+
     /** "Zuletzt benutzt"-Ansicht offen? */
     private var recentsOpen by mutableStateOf(false)
 
@@ -153,6 +160,8 @@ class LauncherActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        setupShadeReplacement()
+
         setContent {
             val settings: AppSettings? by myApp.settingsRepository.settings.collectAsState(initial = null)
             val layout: LauncherLayout? by layoutRepo.layout.collectAsState(initial = null)
@@ -171,6 +180,12 @@ class LauncherActivity : ComponentActivity() {
                 )
             } else {
                 null
+            }
+
+            // Samsungs Menü ersetzen an/aus (siehe setupShadeReplacement)
+            LaunchedEffect(current.extras.replaceShade) {
+                replaceShade = current.extras.replaceShade
+                applyStatusBarMode()
             }
 
             val darkTheme = when (current.themeMode) {
@@ -640,6 +655,41 @@ class LauncherActivity : ComponentActivity() {
         // Beim Verlassen wieder sperren und den privaten Ordner schließen.
         privateUnlocked = false
         if (openFolderId == PRIVATE_FOLDER_ID) openFolderId = null
+    }
+
+    /**
+     * Der Trick gegen Samsungs Menü: Auf dem Startbildschirm ist die Statusleiste ausgeblendet.
+     * Wischt man vom oberen Rand, zeigt Android zuerst nur die Statusleiste – genau dann
+     * öffnen wir unser Control Center und blenden die Leiste wieder aus. Samsungs Menü
+     * käme erst bei einem zweiten Wisch über die sichtbare Leiste.
+     */
+    private fun setupShadeReplacement() {
+        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+            val visible = insets.isVisible(WindowInsets.Type.statusBars())
+            val settled = android.os.SystemClock.uptimeMillis() - lastHideAt > 600
+            if (replaceShade && visible && !statusBarVisible && hasWindowFocus() && settled) {
+                controlCenterOpen = true
+                view.post { applyStatusBarMode() }
+            }
+            statusBarVisible = visible
+            view.onApplyWindowInsets(insets)
+        }
+    }
+
+    private fun applyStatusBarMode() {
+        val controller = window.insetsController ?: return
+        if (replaceShade) {
+            lastHideAt = android.os.SystemClock.uptimeMillis()
+            controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
+            controller.hide(WindowInsets.Type.statusBars())
+        } else {
+            controller.show(WindowInsets.Type.statusBars())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyStatusBarMode()
     }
 
     override fun onStart() {

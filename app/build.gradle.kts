@@ -16,8 +16,8 @@ android {
         minSdk = 31
         targetSdk = 37
         // Version 1.0.0 = erste richtige Release-Version. Bei jedem Update versionCode erhöhen!
-        versionCode = 140
-        versionName = "1.4.0"
+        versionCode = 141
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

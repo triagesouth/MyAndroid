@@ -296,7 +296,7 @@
     <string name="weather_place_use_device">Use phone location instead</string>
     <string name="drawer_tab_all">All</string>
     <string name="drawer_tab_work">Work</string>
-    <string name="drawer_tab_private">Private</string>
+    <string name="drawer_tab_private">Secure Folder</string>
     <string name="private_locked">Your private space is locked</string>
     <string name="private_unlock">Unlock</string>
     <string name="private_lock">Lock private space</string>
@@ -404,4 +404,7 @@
     <string name="notifications_island">Animated island</string>
     <string name="notifications_allow_overlay">Allow „Display over other apps“</string>
     <string name="notifications_tip">Tip: turn off Samsung pop-ups for an app (Settings → Notifications → app → Pop-up off) so only the island shows.</string>
+
+    <!-- Version 1.4.1 -->
+    <string name="extras_replace_shade">Top swipe opens Control Center</string>
 </resources>
