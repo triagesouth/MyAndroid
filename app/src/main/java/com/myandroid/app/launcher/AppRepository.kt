@@ -219,15 +219,35 @@ class AppRepository(
      * Als ALPHA_8-Bild: nur Deckkraft, 1 Byte pro Pixel – spart Speicher.
      */
     private fun renderMono(drawable: Drawable, size: Int): ImageBitmap? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || drawable !is AdaptiveIconDrawable) return null
-        val mono = drawable.monochrome ?: return null
+        if (drawable !is AdaptiveIconDrawable) return null
+        // 1. Wahl: die einfarbige Ebene, die die App selbst mitbringt (Android 13+)
+        val mono = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) drawable.monochrome else null
+        // 2. Wahl: der Vordergrund des Symbols (das Motiv ohne Hintergrund) als Umriss
+        val layer = mono ?: drawable.foreground ?: return null
         return runCatching {
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8)
             val inset = size / 4
-            mono.bounds = Rect(-inset, -inset, size + inset, size + inset)
-            mono.draw(Canvas(bitmap))
+            layer.bounds = Rect(-inset, -inset, size + inset, size + inset)
+            layer.draw(Canvas(bitmap))
+            // Füllt der Vordergrund fast alles aus, ist er kein echtes Motiv → nicht benutzen.
+            if (mono == null && coverage(bitmap) > 0.72f) return@runCatching null
             bitmap.asImageBitmap()
         }.getOrNull()
+    }
+
+    /** Wie viel vom sichtbaren Bereich (mittlere 2/3) bedeckt ist: 0 = nichts, 1 = alles. */
+    private fun coverage(bitmap: Bitmap): Float {
+        val from = bitmap.width / 6
+        val to = bitmap.width - from
+        var covered = 0
+        var total = 0
+        for (y in from until to step 3) {
+            for (x in from until to step 3) {
+                total++
+                if (android.graphics.Color.alpha(bitmap.getPixel(x, y)) > 40) covered++
+            }
+        }
+        return if (total == 0) 0f else covered.toFloat() / total
     }
 
     /** "Paket|Bildname" → Bild aus diesem Symbolpaket. */

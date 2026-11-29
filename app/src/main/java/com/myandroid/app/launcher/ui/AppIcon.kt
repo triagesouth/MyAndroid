@@ -184,7 +184,8 @@ private fun GlassIcon(app: LauncherApp, size: Dp, shape: Shape, modifier: Modifi
             Image(
                 bitmap = app.icon,
                 contentDescription = app.label,
-                alpha = 0.92f,
+                colorFilter = ColorFilter.colorMatrix(tintMatrix(Color.White)),
+                alpha = 0.95f,
                 modifier = Modifier
                     .fillMaxSize(0.7f)
                     .clip(shape),

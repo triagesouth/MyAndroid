@@ -1,5 +1,9 @@
 # MyAndroid – Versionen
 
+## 1.3.1 (29.11.2026)
+
+- Getönt, Weiß und Glas färben jetzt auch Apps ohne eigene einfarbige Symbol-Version richtig ein
+
 ## 1.3.0 (29.11.2026)
 
 - Neuer Symbol-Stil „Glas“: durchscheinend, heller Rand, Glanzfleck
