@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
+import com.myandroid.app.data.settings.ClockConfig
 import com.myandroid.app.data.settings.HomeStyle
 import com.myandroid.app.engine.theme.IconShape
 import com.myandroid.app.launcher.LauncherApp
@@ -83,6 +84,7 @@ fun HomeScreen(
     onDrop: (DropResult) -> Unit,
     onOpenControlCenter: () -> Unit,
     homeStyle: HomeStyle,
+    clock: ClockConfig,
     entranceKey: Int,
     widgets: @Composable () -> Unit,
 ) {
@@ -121,7 +123,12 @@ fun HomeScreen(
         ) {
             when (homeStyle) {
                 HomeStyle.CLASSIC -> {
-                    Clock(modifier = Modifier.padding(start = 12.dp, top = 36.dp).entranceTop(entrance))
+                    ConfigurableClock(
+                        config = clock,
+                        modifier = Modifier
+                            .padding(start = 12.dp, end = 12.dp, top = 36.dp)
+                            .entranceTop(entrance),
+                    )
                     Spacer(Modifier.height(16.dp))
                     Box(Modifier.entranceTop(entrance)) { widgets() }
                     Spacer(Modifier.weight(1f))
@@ -141,9 +148,10 @@ fun HomeScreen(
                 }
 
                 HomeStyle.IOS -> {
-                    Spacer(Modifier.height(8.dp))
-                    Box(Modifier.entranceTop(entrance)) { ClockWidget() }
-                    Spacer(Modifier.height(10.dp))
+                    // Große Uhr wie auf dem iPhone-Sperrbildschirm (Aussehen einstellbar).
+                    Spacer(Modifier.height(20.dp))
+                    ConfigurableClock(config = clock, modifier = Modifier.entranceTop(entrance))
+                    Spacer(Modifier.height(18.dp))
                     Box(Modifier.entranceTop(entrance)) { widgets() }
                     Spacer(Modifier.height(18.dp))
                     Box(Modifier.entranceZoom(entrance)) { HomeGrid(entries, iconShape, actions, drag, onDrop) }
@@ -213,39 +221,6 @@ private fun Modifier.glass(shape: Shape): Modifier = this
     .clip(shape)
     .background(Color.White.copy(alpha = 0.18f))
     .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
-
-/** Große Uhr-Karte oben (iPhone-Widget-Stil): Wochentag, Uhrzeit, Datum. */
-@Composable
-private fun ClockWidget() {
-    val now = rememberNow()
-    val locale = LocalConfiguration.current.locales[0]
-    val shape = RoundedCornerShape(28.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .glass(shape)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        Text(
-            text = now.format(DateTimeFormatter.ofPattern("EEEE", locale)).uppercase(locale),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 1f).let { accent ->
-                // Akzentfarbe, aber immer gut lesbar auf Glas
-                lerp(accent, Color.White, 0.25f)
-            },
-        )
-        Text(
-            text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
-            style = MaterialTheme.typography.displayLarge.merge(TextStyle(shadow = wallpaperTextShadow)),
-            color = Color.White,
-        )
-        Text(
-            text = now.format(DateTimeFormatter.ofPattern(stringResource(R.string.clock_date_pattern), locale)),
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White.copy(alpha = 0.85f),
-        )
-    }
-}
 
 /** Such-Leiste über dem Dock (öffnet die App-Liste). */
 @Composable
@@ -421,40 +396,5 @@ private fun Dock(dock: List<LauncherApp>, iconShape: IconShape, actions: Launche
                 )
             }
         }
-    }
-}
-
-/** Die aktuelle Uhrzeit – aktualisiert sich genau zum Minutenwechsel. */
-@Composable
-private fun rememberNow(): LocalDateTime {
-    val now by produceState(initialValue = LocalDateTime.now()) {
-        while (true) {
-            value = LocalDateTime.now()
-            val millisToNextMinute = 60_000L - (System.currentTimeMillis() % 60_000L)
-            delay(millisToNextMinute)
-        }
-    }
-    return now
-}
-
-/** Große Uhr mit Datum (in der gewählten Sprache) – für den klassischen Stil. */
-@Composable
-private fun Clock(modifier: Modifier = Modifier) {
-    val now = rememberNow()
-    val locale = LocalConfiguration.current.locales[0]
-    val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
-    val dateFormat = DateTimeFormatter.ofPattern(stringResource(R.string.clock_date_pattern), locale)
-
-    Column(modifier = modifier) {
-        Text(
-            text = now.format(timeFormat),
-            style = MaterialTheme.typography.displayLarge.merge(TextStyle(shadow = wallpaperTextShadow)),
-            color = Color.White,
-        )
-        Text(
-            text = now.format(dateFormat),
-            style = MaterialTheme.typography.titleMedium.merge(TextStyle(shadow = wallpaperTextShadow)),
-            color = Color.White.copy(alpha = 0.9f),
-        )
     }
 }

@@ -136,6 +136,7 @@ fun MyAndroidNavHost(
                             homeStyle = preset.homeStyle,
                             animationScale = preset.animationScale,
                             appOpenAnimation = preset.appOpenAnimation,
+                            clock = preset.clock,
                         )
                     }
                 },
@@ -149,6 +150,7 @@ fun MyAndroidNavHost(
                 onIconStyle = { scope.launch { settingsRepo.setIconStyle(it) } },
                 onIconSize = { scope.launch { settingsRepo.setIconSize(it) } },
                 onShowLabels = { scope.launch { settingsRepo.setShowLabels(it) } },
+                onClockChange = { scope.launch { settingsRepo.setClock(it) } },
                 onBack = back,
             )
         }

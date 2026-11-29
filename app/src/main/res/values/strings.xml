@@ -228,4 +228,21 @@
     <string name="preset_wallpaper_desc">Colors from your wallpaper, tinted icons</string>
     <string name="preset_minimal">Minimal</string>
     <string name="preset_minimal_desc">Black and white, no app names, fast animations</string>
+
+    <!-- Uhr -->
+    <string name="clock_title">Clock</string>
+    <string name="clock_position">Position</string>
+    <string name="clock_left">Left</string>
+    <string name="clock_center">Center (iPhone)</string>
+    <string name="clock_font">Font</string>
+    <string name="clock_font_condensed">Narrow</string>
+    <string name="clock_weight">Thickness</string>
+    <string name="clock_size">Size</string>
+    <string name="clock_color">Color</string>
+    <string name="clock_white">White</string>
+    <string name="clock_accent">Accent color</string>
+    <string name="clock_date">Date</string>
+    <string name="clock_date_above">Above (iPhone)</string>
+    <string name="clock_date_below">Below</string>
+    <string name="clock_iphone_style">Use iPhone clock</string>
 </resources>

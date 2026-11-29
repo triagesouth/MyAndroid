@@ -46,6 +46,11 @@ import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppOpenAnimation
 import com.myandroid.app.data.settings.AppSettings
+import com.myandroid.app.data.settings.ClockAlign
+import com.myandroid.app.data.settings.ClockColor
+import com.myandroid.app.data.settings.ClockConfig
+import com.myandroid.app.data.settings.ClockDate
+import com.myandroid.app.data.settings.ClockFont
 import com.myandroid.app.data.settings.HomeStyle
 import com.myandroid.app.data.settings.IconStyle
 import com.myandroid.app.engine.theme.BuiltInThemes
@@ -67,6 +72,7 @@ data class LookPreset(
     val homeStyle: HomeStyle,
     val animationScale: Float,
     val appOpenAnimation: AppOpenAnimation,
+    val clock: ClockConfig,
 )
 
 val lookPresets = listOf(
@@ -74,36 +80,42 @@ val lookPresets = listOf(
         "iphone", R.string.preset_iphone, R.string.preset_iphone_desc,
         themeId = "ios_style", iconStyle = IconStyle.ORIGINAL, iconSizeDp = 60, showLabels = true,
         homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig.IPHONE,
     ),
     LookPreset(
         "iphone_tinted", R.string.preset_iphone_tinted, R.string.preset_iphone_tinted_desc,
         themeId = "ios_style", iconStyle = IconStyle.TINTED, iconSizeDp = 60, showLabels = true,
         homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig.IPHONE,
     ),
     LookPreset(
         "clear_glass", R.string.preset_glass, R.string.preset_glass_desc,
         themeId = "glass", iconStyle = IconStyle.MONO, iconSizeDp = 60, showLabels = true,
         homeStyle = HomeStyle.IOS, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig(ClockAlign.CENTER, ClockFont.CONDENSED, 200, 110, ClockColor.ACCENT, ClockDate.ABOVE),
     ),
     LookPreset(
         "samsung", R.string.preset_samsung, R.string.preset_samsung_desc,
         themeId = "samsung_style", iconStyle = IconStyle.ORIGINAL, iconSizeDp = 56, showLabels = true,
         homeStyle = HomeStyle.CLASSIC, animationScale = 1f, appOpenAnimation = AppOpenAnimation.REVEAL,
+        clock = ClockConfig(ClockAlign.LEFT, ClockFont.SYSTEM, 300, 84, ClockColor.WHITE, ClockDate.BELOW),
     ),
     LookPreset(
         "wallpaper", R.string.preset_wallpaper, R.string.preset_wallpaper_desc,
         themeId = "wallpaper", iconStyle = IconStyle.TINTED, iconSizeDp = 56, showLabels = true,
         homeStyle = HomeStyle.CLASSIC, animationScale = 1f, appOpenAnimation = AppOpenAnimation.SCALE,
+        clock = ClockConfig(ClockAlign.LEFT, ClockFont.SYSTEM, 500, 80, ClockColor.ACCENT, ClockDate.BELOW),
     ),
     LookPreset(
         "minimal", R.string.preset_minimal, R.string.preset_minimal_desc,
         themeId = "minimal", iconStyle = IconStyle.MONO, iconSizeDp = 52, showLabels = false,
         homeStyle = HomeStyle.CLASSIC, animationScale = 0.6f, appOpenAnimation = AppOpenAnimation.SYSTEM,
+        clock = ClockConfig(ClockAlign.CENTER, ClockFont.SERIF, 300, 88, ClockColor.WHITE, ClockDate.BELOW),
     ),
 )
 
 private fun LookPreset.matches(s: AppSettings) =
-    s.activeThemeId == themeId && s.iconStyle == iconStyle && s.homeStyle == homeStyle &&
+    s.clock == clock && s.activeThemeId == themeId && s.iconStyle == iconStyle && s.homeStyle == homeStyle &&
         s.iconSizeDp == iconSizeDp && s.showLabels == showLabels
 
 /**
@@ -187,19 +199,26 @@ private fun PresetCard(preset: LookPreset, active: Boolean, onClick: () -> Unit)
                 .padding(10.dp),
         ) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (preset.homeStyle == HomeStyle.IOS) {
-                    // Widget-Karte
+                // Uhr wie im Look: mittig (iPhone) oder links, Datum oben oder unten
+                val centered = preset.clock.align == ClockAlign.CENTER
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    val clockColor = if (preset.clock.color == ClockColor.ACCENT) scheme.primary else Color.White
+                    if (preset.clock.date == ClockDate.ABOVE) {
+                        Box(Modifier.size(width = 36.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(clockColor.copy(alpha = 0.7f)))
+                    }
                     Box(
                         Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.2f)),
+                            .size(width = (preset.clock.sizeSp * 0.75f).dp, height = (6 + preset.clock.weight / 60).dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(clockColor),
                     )
-                } else {
-                    // Große Uhr
-                    Box(Modifier.size(width = 58.dp, height = 16.dp).clip(RoundedCornerShape(4.dp)).background(Color.White))
-                    Box(Modifier.size(width = 40.dp, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.7f)))
+                    if (preset.clock.date == ClockDate.BELOW) {
+                        Box(Modifier.size(width = 36.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(clockColor.copy(alpha = 0.7f)))
+                    }
                 }
                 if (preset.homeStyle == HomeStyle.CLASSIC) Spacer(Modifier.weight(1f))
                 repeat(2) { row ->

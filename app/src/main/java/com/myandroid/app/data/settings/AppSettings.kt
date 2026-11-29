@@ -55,4 +55,6 @@ data class AppSettings(
     val iconSizeDp: Int = 56,
     val showLabels: Boolean = true,
     val homeStyle: HomeStyle = HomeStyle.CLASSIC,
+    /** Aussehen der Uhr auf dem Startbildschirm */
+    val clock: ClockConfig = ClockConfig(),
 )

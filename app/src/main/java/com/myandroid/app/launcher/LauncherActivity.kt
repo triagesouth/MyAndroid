@@ -233,6 +233,7 @@ class LauncherActivity : ComponentActivity() {
                         onDrop = onDrop,
                         onOpenControlCenter = { controlCenterOpen = true },
                         homeStyle = current.homeStyle,
+                        clock = current.clock,
                         entranceKey = entranceKey,
                         widgets = {
                             HomeWidgets(

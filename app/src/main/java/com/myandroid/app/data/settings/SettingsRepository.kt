@@ -41,6 +41,8 @@ class SettingsRepository(context: Context) {
         val ICON_SIZE = intPreferencesKey("icon_size_dp")
         val SHOW_LABELS = booleanPreferencesKey("show_labels")
         val HOME_STYLE = stringPreferencesKey("home_style")
+        /** Uhr-Einstellungen, als JSON gespeichert */
+        val CLOCK = stringPreferencesKey("clock")
     }
 
     private inline fun <reified T : Enum<T>> String?.toEnum(default: T): T =
@@ -64,6 +66,8 @@ class SettingsRepository(context: Context) {
                 iconSizeDp = (prefs[Keys.ICON_SIZE] ?: 56).coerceIn(44, 72),
                 showLabels = prefs[Keys.SHOW_LABELS] ?: true,
                 homeStyle = prefs[Keys.HOME_STYLE].toEnum(HomeStyle.CLASSIC),
+                clock = prefs[Keys.CLOCK]?.let { runCatching { ClockConfig.fromJson(JSONObject(it)) }.getOrNull() }
+                    ?: ClockConfig(),
             )
         }
 
@@ -103,6 +107,10 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[Keys.SHOW_LABELS] = show }
     }
 
+    suspend fun setClock(clock: ClockConfig) {
+        dataStore.edit { it[Keys.CLOCK] = clock.toJson().toString() }
+    }
+
     suspend fun setHomeStyle(style: HomeStyle) {
         dataStore.edit { it[Keys.HOME_STYLE] = style.name }
     }
@@ -116,8 +124,10 @@ class SettingsRepository(context: Context) {
         homeStyle: HomeStyle,
         animationScale: Float,
         appOpenAnimation: AppOpenAnimation,
+        clock: ClockConfig,
     ) {
         dataStore.edit {
+            it[Keys.CLOCK] = clock.toJson().toString()
             it[Keys.ACTIVE_THEME_ID] = themeId
             it[Keys.ICON_STYLE] = iconStyle.name
             it[Keys.ICON_SIZE] = iconSizeDp
@@ -144,6 +154,7 @@ class SettingsRepository(context: Context) {
             .put("iconSizeDp", s.iconSizeDp)
             .put("showLabels", s.showLabels)
             .put("homeStyle", s.homeStyle.name)
+            .put("clock", s.clock.toJson())
     }
 
     /** Stellt Einstellungen aus einer Sicherung wieder her. Fehlende Werte bleiben, wie sie sind. */
@@ -159,6 +170,7 @@ class SettingsRepository(context: Context) {
             if (json.has("iconSizeDp")) prefs[Keys.ICON_SIZE] = json.getInt("iconSizeDp")
             if (json.has("showLabels")) prefs[Keys.SHOW_LABELS] = json.getBoolean("showLabels")
             json.optString("homeStyle").takeIf { it.isNotEmpty() }?.let { prefs[Keys.HOME_STYLE] = it }
+            json.optJSONObject("clock")?.let { prefs[Keys.CLOCK] = ClockConfig.fromJson(it).toJson().toString() }
         }
     }
 }

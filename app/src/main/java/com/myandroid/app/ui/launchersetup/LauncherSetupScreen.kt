@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppSettings
+import com.myandroid.app.data.settings.ClockConfig
 import com.myandroid.app.data.settings.HomeStyle
 import com.myandroid.app.data.settings.IconStyle
 import com.myandroid.app.launcher.LauncherActivity
@@ -63,6 +64,7 @@ fun LauncherSetupScreen(
     onIconStyle: (IconStyle) -> Unit,
     onIconSize: (Int) -> Unit,
     onShowLabels: (Boolean) -> Unit,
+    onClockChange: (ClockConfig) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -132,6 +134,14 @@ fun LauncherSetupScreen(
                 modifier = Modifier.padding(start = 4.dp),
             )
             LauncherLookSection(settings, onHomeStyle, onIconStyle, onIconSize, onShowLabels)
+
+            Text(
+                stringResource(R.string.clock_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            ClockSection(settings.clock, onClockChange)
 
             FilledTonalButton(
                 onClick = { context.startActivity(Intent(context, LauncherActivity::class.java)) },
