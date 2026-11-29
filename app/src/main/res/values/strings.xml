@@ -428,8 +428,10 @@
     <!-- Version 1.6 -->
     <string name="secure_folder">Secure Folder</string>
     <string name="lock_custom">MyAndroid lock screen</string>
-    <string name="lock_custom_info">Appears before Samsung\'s lock. Swipe up → fingerprint/PIN. Hold → wallpapers. Needs „Display over other apps“.</string>
+    <string name="lock_custom_info">Shows up before anything else when you turn the screen on. Swipe up to open; hold to change wallpaper. With a Samsung PIN, swiping up asks for your fingerprint or PIN. If you set the Samsung screen lock to Swipe or None, only the MyAndroid lock screen is left – but then your phone is no longer protected.</string>
     <string name="lock_swipe_up">Swipe up</string>
     <string name="lock_channel">Lock screen</string>
     <string name="lock_running">MyAndroid lock screen is on</string>
+    <string name="lock_preview">Show it now</string>
+    <string name="lock_samsung_settings">Samsung screen lock settings</string>
 </resources>

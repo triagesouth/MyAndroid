@@ -1,5 +1,10 @@
 # MyAndroid – Versionen
 
+## 1.6.1
+
+- Secure Folder tile now opens Samsung's Secure Folder
+- Lock screen: "Show it now" button, asks for the overlay permission right away, also works without a Samsung screen lock
+
 ## 1.6.0 (29.11.2026)
 
 - Sicherer Ordner als Ordner auf dem Startbildschirm (an/aus über das Symbol im Control Center)

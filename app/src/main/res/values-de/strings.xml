@@ -426,8 +426,10 @@
     <!-- Version 1.6 -->
     <string name="secure_folder">Sicherer Ordner</string>
     <string name="lock_custom">MyAndroid-Sperrbildschirm</string>
-    <string name="lock_custom_info">Erscheint vor Samsungs Sperre. Hochwischen → Fingerabdruck/PIN. Halten → Hintergründe. Braucht „Über anderen Apps anzeigen“.</string>
+    <string name="lock_custom_info">Erscheint als Erstes, wenn du den Bildschirm einschaltest. Hochwischen → öffnen. Halten → Hintergründe. Mit Samsung-PIN fragt das Hochwischen nach Fingerabdruck/PIN. Stellst du Samsungs Sperre auf „Wischen“ oder „Keine“, gibt es nur noch den MyAndroid-Sperrbildschirm – dann ist das Handy aber nicht mehr geschützt.</string>
     <string name="lock_swipe_up">Nach oben wischen</string>
     <string name="lock_channel">Sperrbildschirm</string>
     <string name="lock_running">MyAndroid-Sperrbildschirm ist an</string>
+    <string name="lock_preview">Jetzt ansehen</string>
+    <string name="lock_samsung_settings">Samsung-Sperre einstellen</string>
 </resources>

@@ -88,8 +88,13 @@ class LockScreenActivity : ComponentActivity() {
 
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            // Handy wurde entsperrt (z. B. per Fingerabdruck) → unser Bildschirm verschwindet
-            if (intent.action == Intent.ACTION_USER_PRESENT) finish()
+            // Mit Fingerabdruck/PIN entsperrt → unser Bildschirm verschwindet.
+            // Ohne Samsung-Sperre kommt das sofort beim Einschalten – dann bleiben wir, bis du hochwischst.
+            if (intent.action == Intent.ACTION_USER_PRESENT &&
+                getSystemService(KeyguardManager::class.java).isDeviceSecure
+            ) {
+                finish()
+            }
         }
     }
 

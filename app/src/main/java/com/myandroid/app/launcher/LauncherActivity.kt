@@ -242,7 +242,8 @@ class LauncherActivity : ComponentActivity() {
                 HomeEntry.Folder(
                     SECURE_FOLDER_ID,
                     stringResource(R.string.secure_folder),
-                    listOfNotNull(secureFolderApp ?: remember { syntheticSecureFolderApp() }) + shortcutApps,
+                    // Immer unsere eigene Kachel: Samsungs eigenes Symbol lässt sich von außen nicht starten
+                    listOfNotNull(remember { syntheticSecureFolderApp() } ?: secureFolderApp) + shortcutApps,
                     FolderScope.HOME,
                 )
             } else {
@@ -780,6 +781,25 @@ class LauncherActivity : ComponentActivity() {
         )
     }.getOrNull()
 
+    /**
+     * Samsungs Sicheren Ordner öffnen. Der normale Start ist bei fremden Startbildschirmen
+     * abgeschaltet – Samsung lässt aber einen alten, offenen Einstieg ("switcher") übrig.
+     */
+    private fun openSecureFolder(options: Bundle?) {
+        val candidates = listOf(
+            Intent(Intent.ACTION_MAIN).setClassName(SECURE_FOLDER_PACKAGE, "$SECURE_FOLDER_PACKAGE.switcher.SecureFolderShortcutActivity"),
+            Intent(Intent.ACTION_MAIN).setClassName(SECURE_FOLDER_PACKAGE, "$SECURE_FOLDER_PACKAGE.presentation.switcher.view.SecureFolderShortcutActivity"),
+            packageManager.getLaunchIntentForPackage(SECURE_FOLDER_PACKAGE),
+        )
+        val opened = candidates.filterNotNull().any { intent ->
+            runCatching {
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options)
+                true
+            }.getOrDefault(false)
+        }
+        if (!opened) toast(getString(R.string.toast_open_failed))
+    }
+
     /** Gespeicherte Verknüpfung starten. */
     private fun launchPinned(key: String, bounds: android.graphics.Rect?, options: Bundle?) {
         val shortcut = pinnedShortcuts.firstOrNull { it.key == key } ?: return
@@ -879,11 +899,7 @@ class LauncherActivity : ComponentActivity() {
             // Verknüpfung (z. B. TikTok aus dem Sicheren Ordner)
             cls.startsWith("shortcut:") -> launchPinned(cls.removePrefix("shortcut:"), sourceRect, options?.toBundle())
             // Samsungs Sicherer Ordner selbst
-            cls == "launch:" -> runCatching {
-                packageManager.getLaunchIntentForPackage(app.component.packageName)?.let {
-                    startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options?.toBundle())
-                }
-            }
+            cls == "launch:" -> openSecureFolder(options?.toBundle())
             else -> myApp.appRepository.launch(app, sourceRect, options?.toBundle())
         }
         lifecycleScope.launch { layoutRepo.recordLaunch(app.key) }

@@ -125,7 +125,35 @@ fun LauncherExtrasSection(
 
     // Eigener Sperrbildschirm
     SettingsCard {
-        SwitchRow(R.string.lock_custom, extras.customLockScreen) { v -> onChange { it.copy(customLockScreen = v) } }
+        val lockContext = LocalContext.current
+        SwitchRow(R.string.lock_custom, extras.customLockScreen) { v ->
+            onChange { it.copy(customLockScreen = v) }
+            // Ohne "Über anderen Apps anzeigen" kann Android ihn nicht zeigen → direkt hinführen
+            if (v && !IslandOverlay.canShow(lockContext)) {
+                lockContext.startActivity(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${lockContext.packageName}")),
+                )
+            }
+        }
+        if (extras.customLockScreen) {
+            FilledTonalButton(
+                onClick = {
+                    lockContext.startActivity(
+                        Intent(lockContext, com.myandroid.app.lockscreen.LockScreenActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.lock_preview)) }
+            FilledTonalButton(
+                onClick = { lockContext.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) { Text(stringResource(R.string.lock_samsung_settings)) }
+        }
         if (extras.customLockScreen && !IslandOverlay.canShow(LocalContext.current)) {
             val context = LocalContext.current
             FilledTonalButton(

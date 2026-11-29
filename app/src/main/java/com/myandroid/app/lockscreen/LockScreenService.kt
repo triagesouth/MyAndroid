@@ -1,6 +1,5 @@
 package com.myandroid.app.lockscreen
 
-import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -42,9 +41,7 @@ class LockScreenService : Service() {
     }
 
     private fun showLockScreen() {
-        val keyguard = getSystemService(KeyguardManager::class.java)
-        // Nur wenn das Handy überhaupt eine Sperre hat (sonst gäbe es nichts zu ersetzen)
-        if (!keyguard.isDeviceSecure && !keyguard.isKeyguardSecure) return
+        // Immer zeigen – auch ohne Samsung-Sperre (dann ist unserer der einzige Sperrbildschirm)
         runCatching {
             startActivity(
                 Intent(this, LockScreenActivity::class.java)
