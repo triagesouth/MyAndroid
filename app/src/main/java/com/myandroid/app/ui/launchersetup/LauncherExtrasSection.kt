@@ -123,6 +123,30 @@ fun LauncherExtrasSection(
         SwitchRow(R.string.extras_haptics, extras.haptics) { v -> onChange { it.copy(haptics = v) } }
     }
 
+    // Eigener Sperrbildschirm
+    SettingsCard {
+        SwitchRow(R.string.lock_custom, extras.customLockScreen) { v -> onChange { it.copy(customLockScreen = v) } }
+        if (extras.customLockScreen && !IslandOverlay.canShow(LocalContext.current)) {
+            val context = LocalContext.current
+            FilledTonalButton(
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.notifications_allow_overlay)) }
+        }
+        Text(
+            stringResource(R.string.lock_custom_info),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+
     // Mitteilungen
     NotificationSettings(extras, onChange)
 

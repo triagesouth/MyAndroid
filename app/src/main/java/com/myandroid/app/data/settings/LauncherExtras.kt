@@ -47,6 +47,8 @@ data class LauncherExtras(
     val replaceShade: Boolean = true,
     /** Samsungs "Sicherer Ordner" auf dem Startbildschirm zeigen (im Control Center umschaltbar). */
     val secureFolderShown: Boolean = false,
+    /** Eigener MyAndroid-Sperrbildschirm (vor Samsungs Sperre). */
+    val customLockScreen: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("homeColumns", homeColumns)
@@ -66,6 +68,7 @@ data class LauncherExtras(
         .put("notificationIsland", notificationIsland)
         .put("replaceShade", replaceShade)
         .put("secureFolderShown", secureFolderShown)
+        .put("customLockScreen", customLockScreen)
 
     companion object {
         private inline fun <reified T : Enum<T>> enumOrNull(name: String?): T? =
@@ -94,6 +97,7 @@ data class LauncherExtras(
                 notificationIsland = json.optBoolean("notificationIsland", false),
                 replaceShade = json.optBoolean("replaceShade", true),
                 secureFolderShown = json.optBoolean("secureFolderShown", false),
+                customLockScreen = json.optBoolean("customLockScreen", false),
             )
         }
     }

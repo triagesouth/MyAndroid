@@ -8,8 +8,10 @@ import com.myandroid.app.launcher.AppCustomizationRepository
 import com.myandroid.app.launcher.AppRepository
 import com.myandroid.app.launcher.IconConfig
 import com.myandroid.app.launcher.LauncherLayoutRepository
+import com.myandroid.app.launcher.PinnedShortcutRepository
 import com.myandroid.app.launcher.ShadeGuard
 import com.myandroid.app.launcher.notifications.NotificationHub
+import com.myandroid.app.lockscreen.LockScreenService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +40,8 @@ class MyAndroidApplication : Application() {
 
     val customizationRepository: AppCustomizationRepository by lazy { AppCustomizationRepository(this) }
 
+    val pinnedShortcutRepository: PinnedShortcutRepository by lazy { PinnedShortcutRepository(this) }
+
     val backupManager: BackupManager by lazy {
         BackupManager(settingsRepository, themeRepository, launcherLayoutRepository, customizationRepository)
     }
@@ -59,6 +63,11 @@ class MyAndroidApplication : Application() {
         applicationScope.launch {
             settingsRepository.settings.map { it.extras.replaceShade }.distinctUntilChanged()
                 .collect { ShadeGuard.enabled = it }
+        }
+        // Eigener Sperrbildschirm an/aus
+        applicationScope.launch {
+            settingsRepository.settings.map { it.extras.customLockScreen }.distinctUntilChanged()
+                .collect { on -> if (on) LockScreenService.start(this@MyAndroidApplication) else LockScreenService.stop(this@MyAndroidApplication) }
         }
     }
 }

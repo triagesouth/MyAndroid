@@ -1,13 +1,18 @@
 package com.myandroid.app.launcher
 
 import android.app.ActivityOptions
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.LauncherApps
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.Process
+import android.os.UserManager
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Toast
@@ -51,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -124,6 +130,9 @@ private data class FolderPicker(val app: LauncherApp, val scope: FolderScope)
 /** Paketname von Samsungs "Sicherer Ordner". */
 private const val SECURE_FOLDER_PACKAGE = "com.samsung.knox.securefolder"
 
+/** Feste ID des Ordners "Sicherer Ordner" auf dem Startbildschirm. */
+private const val SECURE_FOLDER_ID = "__securefolder__"
+
 class LauncherActivity : ComponentActivity() {
 
     // Was gerade offen ist. Die Home-Taste schließt alles (siehe onNewIntent).
@@ -175,6 +184,8 @@ class LauncherActivity : ComponentActivity() {
             val data by myApp.appRepository.data.collectAsState()
             val customThemes by myApp.themeRepository.customThemes.collectAsState(initial = emptyList())
             val customizations by myApp.customizationRepository.customizations.collectAsState(initial = emptyMap())
+            val pinned by myApp.pinnedShortcutRepository.shortcuts.collectAsState(initial = emptyList())
+            pinnedShortcuts = pinned
             val current = settings ?: return@setContent
 
             // Lichtschimmer-Takt: EIN gemeinsamer Takt für alle Symbole (nur wenn eingeschaltet).
@@ -225,8 +236,20 @@ class LauncherActivity : ComponentActivity() {
             }
 
             // Startbildschirm (mit Ordnern). Freigeschalteter Sicherer Ordner steht ganz vorne.
+            // Sicherer Ordner: Ordner mit Samsungs Ordner-App + allen Apps, die du daraus "zum Startbildschirm hinzugefügt" hast
+            val shortcutApps = remember(pinned) { pinned.mapNotNull { it.toLauncherApp() } }
+            val secureFolderEntry = if (extras.secureFolderShown) {
+                HomeEntry.Folder(
+                    SECURE_FOLDER_ID,
+                    stringResource(R.string.secure_folder),
+                    listOfNotNull(secureFolderApp ?: remember { syntheticSecureFolderApp() }) + shortcutApps,
+                    FolderScope.HOME,
+                )
+            } else {
+                null
+            }
             val homeEntries: List<HomeEntry> =
-                listOfNotNull(secureFolderApp?.takeIf { extras.secureFolderShown }?.let { HomeEntry.App(it) }) +
+                listOfNotNull(secureFolderEntry) +
                     layout?.home.orEmpty().mapNotNull { item ->
                         when (item) {
                             is HomeItem.App -> byKey[item.key]?.let { HomeEntry.App(it) }
@@ -328,8 +351,9 @@ class LauncherActivity : ComponentActivity() {
                     }
                 },
                 openFolder = { folder -> openFolderId = folder.id },
-                renameFolder = { folder -> nameDialog = NameDialog.Rename(folder) },
-                dissolveFolder = { folder ->
+                renameFolder = { folder -> if (folder.id != SECURE_FOLDER_ID) nameDialog = NameDialog.Rename(folder) },
+                dissolveFolder = dissolve@{ folder ->
+                    if (folder.id == SECURE_FOLDER_ID) return@dissolve
                     openFolderId = null
                     lifecycleScope.launch {
                         when (folder.scope) {
@@ -338,7 +362,15 @@ class LauncherActivity : ComponentActivity() {
                         }
                     }
                 },
-                removeFromFolder = { app, folder ->
+                removeFromFolder = remove@{ app, folder ->
+                    // Sicherer Ordner: hinzugefügte Verknüpfung wieder entfernen
+                    if (folder.id == SECURE_FOLDER_ID) {
+                        val cls = app.component.className
+                        if (cls.startsWith("shortcut:")) {
+                            lifecycleScope.launch { myApp.pinnedShortcutRepository.remove(cls.removePrefix("shortcut:")) }
+                        }
+                        return@remove
+                    }
                     lifecycleScope.launch {
                         when (folder.scope) {
                             FolderScope.HOME -> if (!layoutRepo.removeFromFolder(app.key, folder.id)) {
@@ -712,6 +744,56 @@ class LauncherActivity : ComponentActivity() {
         if (hasFocus) applyStatusBarMode()
     }
 
+    /** Zuletzt geladene Verknüpfungen (zum Starten). */
+    private var pinnedShortcuts: List<PinnedShortcut> = emptyList()
+
+    /** Verknüpfung → Eintrag wie eine App (Symbol aus der gespeicherten Bild-Datei). */
+    private fun PinnedShortcut.toLauncherApp(): LauncherApp? {
+        val bitmap = BitmapFactory.decodeFile(iconFile)?.asImageBitmap() ?: return null
+        return LauncherApp(
+            label = label,
+            component = ComponentName(packageName.ifBlank { "shortcut" }, "shortcut:$key"),
+            user = Process.myUserHandle(),
+            userSerial = userSerial,
+            icon = bitmap,
+            adaptiveIcon = false,
+            isSystemApp = true,
+            profile = AppProfile.PRIVATE,
+        )
+    }
+
+    /** Falls Samsung das Ordner-Symbol nicht als App zeigt: selbst eins bauen. */
+    private fun syntheticSecureFolderApp(): LauncherApp? = runCatching {
+        val drawable = packageManager.getApplicationIcon(SECURE_FOLDER_PACKAGE)
+        val size = (resources.displayMetrics.density * 64).toInt()
+        val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(android.graphics.Canvas(bitmap))
+        LauncherApp(
+            label = getString(R.string.secure_folder),
+            component = ComponentName(SECURE_FOLDER_PACKAGE, "launch:"),
+            user = Process.myUserHandle(),
+            userSerial = 0,
+            icon = bitmap.asImageBitmap(),
+            adaptiveIcon = false,
+            isSystemApp = true,
+        )
+    }.getOrNull()
+
+    /** Gespeicherte Verknüpfung starten. */
+    private fun launchPinned(key: String, bounds: android.graphics.Rect?, options: Bundle?) {
+        val shortcut = pinnedShortcuts.firstOrNull { it.key == key } ?: return
+        runCatching {
+            if (shortcut.shortcutId != null) {
+                val user = getSystemService(UserManager::class.java).getUserForSerialNumber(shortcut.userSerial)
+                    ?: Process.myUserHandle()
+                getSystemService(LauncherApps::class.java).startShortcut(shortcut.packageName, shortcut.shortcutId, bounds, options, user)
+            } else if (shortcut.intentUri != null) {
+                startActivity(Intent.parseUri(shortcut.intentUri, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }.onFailure { toast(getString(R.string.toast_open_failed)) }
+    }
+
     override fun onResume() {
         super.onResume()
         ShadeGuard.launcherOnTop = true
@@ -792,7 +874,18 @@ class LauncherActivity : ComponentActivity() {
             )
             else -> null
         }
-        myApp.appRepository.launch(app, sourceRect, options?.toBundle())
+        val cls = app.component.className
+        when {
+            // Verknüpfung (z. B. TikTok aus dem Sicheren Ordner)
+            cls.startsWith("shortcut:") -> launchPinned(cls.removePrefix("shortcut:"), sourceRect, options?.toBundle())
+            // Samsungs Sicherer Ordner selbst
+            cls == "launch:" -> runCatching {
+                packageManager.getLaunchIntentForPackage(app.component.packageName)?.let {
+                    startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options?.toBundle())
+                }
+            }
+            else -> myApp.appRepository.launch(app, sourceRect, options?.toBundle())
+        }
         lifecycleScope.launch { layoutRepo.recordLaunch(app.key) }
     }
 

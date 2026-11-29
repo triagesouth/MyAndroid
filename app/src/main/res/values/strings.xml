@@ -424,4 +424,12 @@
     <string name="wallpaper_both">Both</string>
     <string name="wallpaper_applied">Wallpaper set</string>
     <string name="wallpaper_failed">Couldn\'t set wallpaper</string>
+
+    <!-- Version 1.6 -->
+    <string name="secure_folder">Secure Folder</string>
+    <string name="lock_custom">MyAndroid lock screen</string>
+    <string name="lock_custom_info">Appears before Samsung\'s lock. Swipe up → fingerprint/PIN. Hold → wallpapers. Needs „Display over other apps“.</string>
+    <string name="lock_swipe_up">Swipe up</string>
+    <string name="lock_channel">Lock screen</string>
+    <string name="lock_running">MyAndroid lock screen is on</string>
 </resources>

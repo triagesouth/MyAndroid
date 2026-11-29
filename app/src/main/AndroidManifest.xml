@@ -15,6 +15,10 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Hintergrundbilder setzen (Galerie beim langen Drücken auf den Startbildschirm). -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Eigener Sperrbildschirm: kleiner Hintergrund-Dienst -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Privater Bereich (Android 15+): nur der Standard-Startbildschirm darf ihn anzeigen. -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
@@ -131,6 +135,44 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/shade_guard_config" />
         </service>
+
+        <!-- Nimmt "Zum Startbildschirm hinzufügen" anderer Apps an (z. B. Apps im Sicheren Ordner). -->
+        <activity
+            android:name=".launcher.PinShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".launcher.LegacyShortcutReceiver"
+            android:exported="true"
+            android:permission="com.android.launcher.permission.INSTALL_SHORTCUT">
+            <intent-filter>
+                <action android:name="com.android.launcher.action.INSTALL_SHORTCUT" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Eigener Sperrbildschirm -->
+        <service
+            android:name=".lockscreen.LockScreenService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the custom lock screen when the display turns off" />
+        </service>
+        <activity
+            android:name=".lockscreen.LockScreenActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=":lockscreen"
+            android:theme="@style/Theme.MyAndroid.Launcher" />
     </application>
 
 </manifest>

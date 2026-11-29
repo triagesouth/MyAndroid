@@ -422,4 +422,12 @@
     <string name="wallpaper_both">Beide</string>
     <string name="wallpaper_applied">Hintergrund gesetzt</string>
     <string name="wallpaper_failed">Hintergrund konnte nicht gesetzt werden</string>
+
+    <!-- Version 1.6 -->
+    <string name="secure_folder">Sicherer Ordner</string>
+    <string name="lock_custom">MyAndroid-Sperrbildschirm</string>
+    <string name="lock_custom_info">Erscheint vor Samsungs Sperre. Hochwischen → Fingerabdruck/PIN. Halten → Hintergründe. Braucht „Über anderen Apps anzeigen“.</string>
+    <string name="lock_swipe_up">Nach oben wischen</string>
+    <string name="lock_channel">Sperrbildschirm</string>
+    <string name="lock_running">MyAndroid-Sperrbildschirm ist an</string>
 </resources>

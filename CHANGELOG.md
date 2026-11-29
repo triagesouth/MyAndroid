@@ -1,5 +1,12 @@
 # MyAndroid – Versionen
 
+## 1.6.0 (29.11.2026)
+
+- Sicherer Ordner als Ordner auf dem Startbildschirm (an/aus über das Symbol im Control Center)
+- Apps aus dem Sicheren Ordner per „Zum Startbildschirm hinzufügen“ – erscheinen in diesem Ordner
+- Eigener Sperrbildschirm (vor Samsungs Sperre): große Uhr, Mitteilungen, Taschenlampe, Kamera,
+  Hochwischen zum Entsperren, Gedrückthalten für die Hintergrund-Galerie
+
 ## 1.5.0 (29.11.2026)
 
 - App-Liste: nur einzelne Apps, alphabetisch – Ordner gibt es nur auf dem Startbildschirm
