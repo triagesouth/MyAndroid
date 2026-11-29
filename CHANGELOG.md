@@ -1,5 +1,12 @@
 # MyAndroid – Versionen
 
+## 1.7.0
+
+- New lock screen: own wallpaper, big clock with 4 fonts and 7 colors, battery, next alarm, notifications with app icons (tap to open)
+- Hold the lock screen to customize it: swipe between wallpapers, add photos, darken, also set as home wallpaper
+- Lock icon opens while you swipe up, wallpaper zooms in
+- Secure Folder on home follows Samsung's own "show Secure Folder" switch
+
 ## 1.6.1
 
 - Secure Folder tile now opens Samsung's Secure Folder

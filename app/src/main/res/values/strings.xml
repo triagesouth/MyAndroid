@@ -434,4 +434,19 @@
     <string name="lock_running">MyAndroid lock screen is on</string>
     <string name="lock_preview">Show it now</string>
     <string name="lock_samsung_settings">Samsung screen lock settings</string>
+
+    <!-- Version 1.7 -->
+    <string name="lock_done">Done</string>
+    <string name="lock_system_wallpaper">Samsung wallpaper</string>
+    <string name="lock_thin">Thin</string>
+    <string name="lock_bold">Bold</string>
+    <string name="lock_dim">Darken</string>
+    <string name="lock_show_battery">Battery</string>
+    <string name="lock_show_alarm">Alarm</string>
+    <string name="lock_show_notifications">Notifications</string>
+    <string name="lock_also_home">Also for home screen</string>
+    <plurals name="lock_more_notifications">
+        <item quantity="one">%d more notification</item>
+        <item quantity="other">%d more notifications</item>
+    </plurals>
 </resources>

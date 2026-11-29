@@ -238,6 +238,16 @@ class LauncherActivity : ComponentActivity() {
             // Startbildschirm (mit Ordnern). Freigeschalteter Sicherer Ordner steht ganz vorne.
             // Sicherer Ordner: Ordner mit Samsungs Ordner-App + allen Apps, die du daraus "zum Startbildschirm hinzugefügt" hast
             val shortcutApps = remember(pinned) { pinned.mapNotNull { it.toLauncherApp() } }
+            // Samsungs eigener Schalter ("Sicherer Ordner" im Schnellmenü / Einstellungen → Symbol anzeigen):
+            // Schaltest du ihn dort an oder aus, erscheint bzw. verschwindet unser Ordner automatisch mit.
+            val samsungVisible = secureFolderApp != null
+            LaunchedEffect(data != null, samsungVisible) {
+                if (data != null && samsungVisible != extras.samsungSecureVisible) {
+                    myApp.settingsRepository.updateExtras {
+                        it.copy(secureFolderShown = samsungVisible, samsungSecureVisible = samsungVisible)
+                    }
+                }
+            }
             val secureFolderEntry = if (extras.secureFolderShown) {
                 HomeEntry.Folder(
                     SECURE_FOLDER_ID,

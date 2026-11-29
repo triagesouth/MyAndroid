@@ -47,6 +47,8 @@ data class LauncherExtras(
     val replaceShade: Boolean = true,
     /** Samsungs "Sicherer Ordner" auf dem Startbildschirm zeigen (im Control Center umschaltbar). */
     val secureFolderShown: Boolean = false,
+    /** Zuletzt gesehener Zustand von Samsungs "Sicherer Ordner anzeigen" (um Änderungen zu bemerken). */
+    val samsungSecureVisible: Boolean = false,
     /** Eigener MyAndroid-Sperrbildschirm (vor Samsungs Sperre). */
     val customLockScreen: Boolean = false,
 ) {
@@ -68,6 +70,7 @@ data class LauncherExtras(
         .put("notificationIsland", notificationIsland)
         .put("replaceShade", replaceShade)
         .put("secureFolderShown", secureFolderShown)
+        .put("samsungSecureVisible", samsungSecureVisible)
         .put("customLockScreen", customLockScreen)
 
     companion object {
@@ -97,6 +100,7 @@ data class LauncherExtras(
                 notificationIsland = json.optBoolean("notificationIsland", false),
                 replaceShade = json.optBoolean("replaceShade", true),
                 secureFolderShown = json.optBoolean("secureFolderShown", false),
+                samsungSecureVisible = json.optBoolean("samsungSecureVisible", false),
                 customLockScreen = json.optBoolean("customLockScreen", false),
             )
         }

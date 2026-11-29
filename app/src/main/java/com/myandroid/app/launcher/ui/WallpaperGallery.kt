@@ -78,7 +78,7 @@ private sealed interface WallpaperOption {
 }
 
 /** Eingebaute Farbverläufe (eigene Farben, keine fremden Bilder). */
-private val gradients = listOf(
+internal val gradients = listOf(
     intArrayOf(0xFF1E3C72.toInt(), 0xFF6A3093.toInt(), 0xFFE94057.toInt()),
     intArrayOf(0xFF0F2027.toInt(), 0xFF203A43.toInt(), 0xFF2C5364.toInt()),
     intArrayOf(0xFFFF7E5F.toInt(), 0xFFFEB47B.toInt(), 0xFF6A82FB.toInt()),
@@ -89,10 +89,10 @@ private val gradients = listOf(
     intArrayOf(0xFFE0EAFC.toInt(), 0xFFCFDEF3.toInt(), 0xFF8EC5FC.toInt()),
 )
 
-private fun wallpaperDir(context: Context) = File(context.filesDir, "wallpapers").apply { mkdirs() }
+internal fun wallpaperDir(context: Context) = File(context.filesDir, "wallpapers").apply { mkdirs() }
 
 /** Farbverlauf als Bild in Bildschirmgröße. */
-private fun gradientBitmap(colors: IntArray, width: Int, height: Int): Bitmap {
+internal fun gradientBitmap(colors: IntArray, width: Int, height: Int): Bitmap {
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val paint = Paint().apply {
         shader = LinearGradient(0f, 0f, width * 0.6f, height.toFloat(), colors, null, Shader.TileMode.CLAMP)
@@ -102,7 +102,7 @@ private fun gradientBitmap(colors: IntArray, width: Int, height: Int): Bitmap {
 }
 
 /** Foto verkleinert laden (für Vorschau oder Hintergrund). */
-private fun loadPhoto(file: File, maxSide: Int): Bitmap? {
+internal fun loadPhoto(file: File, maxSide: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
     var sample = 1

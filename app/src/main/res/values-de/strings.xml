@@ -432,4 +432,19 @@
     <string name="lock_running">MyAndroid-Sperrbildschirm ist an</string>
     <string name="lock_preview">Jetzt ansehen</string>
     <string name="lock_samsung_settings">Samsung-Sperre einstellen</string>
+
+    <!-- Version 1.7 -->
+    <string name="lock_done">Fertig</string>
+    <string name="lock_system_wallpaper">Samsung-Hintergrund</string>
+    <string name="lock_thin">Fein</string>
+    <string name="lock_bold">Fett</string>
+    <string name="lock_dim">Abdunkeln</string>
+    <string name="lock_show_battery">Akku</string>
+    <string name="lock_show_alarm">Wecker</string>
+    <string name="lock_show_notifications">Mitteilungen</string>
+    <string name="lock_also_home">Auch für Startbildschirm</string>
+    <plurals name="lock_more_notifications">
+        <item quantity="one">%d weitere Mitteilung</item>
+        <item quantity="other">%d weitere Mitteilungen</item>
+    </plurals>
 </resources>
