@@ -410,34 +410,19 @@ private fun DrawerAppTile(
     AppWithMenu(
         actions = listOf(
             AppMenuAction(stringResource(R.string.menu_add_home)) { actions.addToHome(app) },
-            AppMenuAction(stringResource(R.string.menu_move_to_folder)) { actions.chooseFolder(app, FolderScope.DRAWER) },
+            AppMenuAction(stringResource(R.string.menu_move_to_folder)) { actions.chooseFolder(app, FolderScope.HOME) },
             AppMenuAction(stringResource(R.string.menu_add_dock)) { actions.addToDock(app) },
         ) + commonAppMenu(app, actions),
     ) { menu ->
+        // App-Liste: nur antippen (öffnen) und gedrückt halten (Menü) – Ordner gibt es nur auf dem Startbildschirm.
         val gestures = Modifier
-            .dropTarget(targetId, drag)
-            .draggableApp(
-                app = app,
-                source = DragSource.DRAWER,
-                drag = drag,
-                guard = longPressGuard,
-                onLongPress = menu.open,
-                onDragStarted = menu.close,
-                onDrop = onDrop,
-            )
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                alpha = if (isBeingDragged) 0.3f else 1f
-            }
-        // Nach langem Drücken öffnet Loslassen die App nicht – nur ein kurzer Tipp.
-        val onClick = { if (!longPressGuard.consume()) actions.launch(app, bounds.bounds) }
+        val onClick = { actions.launch(app, bounds.bounds) }
         if (asList) {
-            RowTile(app.label, onClick, onLongClick = null, modifier = gestures, bounds = bounds) {
+            RowTile(app.label, onClick, onLongClick = menu.open, modifier = gestures, bounds = bounds) {
                 AppIcon(app = app, size = 44.dp, shape = iconShape)
             }
         } else {
-            GridTile(app.label, onWallpaper = false, onClick = onClick, onLongClick = null, modifier = gestures, bounds = bounds) {
+            GridTile(app.label, onWallpaper = false, onClick = onClick, onLongClick = menu.open, modifier = gestures, bounds = bounds) {
                 AppIcon(app = app, size = LocalIconSize.current, shape = iconShape)
             }
         }

@@ -32,6 +32,10 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FolderSpecial
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -87,6 +91,10 @@ fun ControlCenter(
     notifications: List<AppNotification> = emptyList(),
     appFor: (String) -> LauncherApp? = { null },
     iconShape: IconShape = IconShape.CIRCLE,
+    /** Ist der private Ordner gerade sichtbar (entsperrt)? */
+    privateVisible: Boolean = false,
+    /** Antippen: versteckt → entsperren & zeigen, sichtbar → komplett verstecken. */
+    onTogglePrivate: () -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     val accent = MaterialTheme.colorScheme.primary
@@ -213,9 +221,21 @@ fun ControlCenter(
             // Weitere Kacheln (in MyAndroid → Control Center auswählbar)
             val fixed = setOf("airplane", "internet", "wifi", "bluetooth", "torch", "rotate", "vibrate", "auto_brightness")
             val extra = ccTileCatalog.filter { it.id !in fixed && it.id !in hiddenTiles }
-            extra.chunked(4).forEach { row ->
+            // Erste Kachel: Sicherer Ordner (aktiv = auf dem Startbildschirm sichtbar)
+            val tiles: List<CcTileInfo?> = listOf(null) + extra
+            tiles.chunked(4).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     row.forEach { info ->
+                        if (info == null) {
+                            SquareToggle(
+                                if (privateVisible) Icons.Rounded.FolderOpen else Icons.Rounded.FolderSpecial,
+                                privateVisible,
+                                accent,
+                                Modifier.weight(1f).aspectRatio(1f),
+                                onTogglePrivate,
+                            )
+                            return@forEach
+                        }
                         val action: () -> Unit = when (info.id) {
                             "hotspot" -> openAndClose(controls::openHotspotSettings)
                             "nfc" -> openAndClose(controls::openNfcPanel)
@@ -254,6 +274,52 @@ fun ControlCenter(
                 )
             }
         }
+    }
+}
+
+/** Breites Modul mit Ordner-Bild: zeigt, ob der private Ordner sichtbar oder versteckt ist. */
+@Composable
+private fun PrivateFolderModule(visible: Boolean, accent: Color, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ModuleShape)
+            .background(if (visible) Color.White else ModuleColor)
+            .springClick(0.96f, onClick)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (visible) accent else ButtonColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (visible) Icons.Rounded.FolderOpen else Icons.Rounded.FolderSpecial,
+                contentDescription = null,
+                tint = Color.White,
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.private_folder_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (visible) Color(0xFF1C1C1E) else Color.White,
+            )
+            Text(
+                stringResource(if (visible) R.string.private_state_visible else R.string.private_state_hidden),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (visible) Color(0xFF3A3A3C) else Color.White.copy(alpha = 0.6f),
+            )
+        }
+        Icon(
+            if (visible) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+            contentDescription = null,
+            tint = if (visible) accent else Color.White.copy(alpha = 0.7f),
+        )
     }
 }
 

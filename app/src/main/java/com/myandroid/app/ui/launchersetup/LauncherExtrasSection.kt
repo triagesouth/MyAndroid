@@ -29,6 +29,7 @@ import com.myandroid.app.data.settings.DoubleTapAction
 import com.myandroid.app.data.settings.IconAnimation
 import com.myandroid.app.data.settings.LauncherExtras
 import com.myandroid.app.engine.theme.IconShape
+import com.myandroid.app.launcher.ShadeGuard
 import com.myandroid.app.launcher.notifications.IslandOverlay
 import com.myandroid.app.launcher.notifications.NotificationHub
 import com.myandroid.app.ui.animations.ChoiceRow
@@ -115,26 +116,11 @@ fun LauncherExtrasSection(
 
     SettingsCard {
         SwitchRow(R.string.extras_replace_shade, extras.replaceShade) { v -> onChange { it.copy(replaceShade = v) } }
+        if (extras.replaceShade) ShadeHelperButton()
         SwitchRow(R.string.extras_search_pill, extras.showSearchPill) { v -> onChange { it.copy(showSearchPill = v) } }
         SwitchRow(R.string.extras_page_dots, extras.showPageDots) { v -> onChange { it.copy(showPageDots = v) } }
         SwitchRow(R.string.extras_label_shadow, extras.labelShadow) { v -> onChange { it.copy(labelShadow = v) } }
         SwitchRow(R.string.extras_haptics, extras.haptics) { v -> onChange { it.copy(haptics = v) } }
-    }
-
-    // Privater Ordner
-    SettingsCard {
-        Text(
-            stringResource(R.string.private_folder),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp),
-        )
-        Text(
-            stringResource(R.string.private_folder_info, extras.privateApps.size),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
-        SwitchRow(R.string.private_folder_show, !extras.privateFolderHidden) { v -> onChange { it.copy(privateFolderHidden = !v) } }
     }
 
     // Mitteilungen
@@ -214,5 +200,25 @@ private fun NotificationSettings(extras: LauncherExtras, onChange: ((LauncherExt
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp),
         )
+    }
+}
+
+/** Knopf "Hilfsdienst einschalten" – nur sichtbar, solange er aus ist. */
+@Composable
+private fun ShadeHelperButton() {
+    val context = LocalContext.current
+    if (ShadeGuard.isServiceEnabled(context)) return
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(
+            stringResource(R.string.shade_helper_info),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FilledTonalButton(
+            onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+        ) { Text(stringResource(R.string.shade_helper_enable)) }
     }
 }

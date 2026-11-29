@@ -405,4 +405,21 @@
 
     <!-- Version 1.4.1 -->
     <string name="extras_replace_shade">Wischen von oben öffnet Control Center</string>
+
+    <!-- Version 1.4.2 -->
+    <string name="private_folder_title">Privater Ordner</string>
+    <string name="private_state_visible">Sichtbar – tippen zum Verstecken</string>
+    <string name="private_state_hidden">Versteckt – tippen zum Entsperren</string>
+
+    <!-- Version 1.5 -->
+    <string name="shade_guard_desc">Lässt MyAndroid Samsungs Benachrichtigungs-Menü durch das eigene Control Center ersetzen, solange du auf dem MyAndroid-Startbildschirm bist. Sieht nur, welche Fenster offen sind – keine Texte oder Eingaben.</string>
+    <string name="shade_helper_info">Dafür braucht MyAndroid einen Helfer in den Bedienungshilfen (Installierte Apps → MyAndroid Control Center).</string>
+    <string name="shade_helper_enable">Helfer einschalten</string>
+    <string name="wallpaper_title">Hintergründe</string>
+    <string name="wallpaper_add">Foto hinzufügen</string>
+    <string name="wallpaper_home">Start</string>
+    <string name="wallpaper_lock">Sperrbildschirm</string>
+    <string name="wallpaper_both">Beide</string>
+    <string name="wallpaper_applied">Hintergrund gesetzt</string>
+    <string name="wallpaper_failed">Hintergrund konnte nicht gesetzt werden</string>
 </resources>

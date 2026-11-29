@@ -8,6 +8,7 @@ import com.myandroid.app.launcher.AppCustomizationRepository
 import com.myandroid.app.launcher.AppRepository
 import com.myandroid.app.launcher.IconConfig
 import com.myandroid.app.launcher.LauncherLayoutRepository
+import com.myandroid.app.launcher.ShadeGuard
 import com.myandroid.app.launcher.notifications.NotificationHub
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,10 @@ class MyAndroidApplication : Application() {
         applicationScope.launch {
             settingsRepository.settings.map { it.extras.notificationIsland }.distinctUntilChanged()
                 .collect { NotificationHub.islandEnabled = it }
+        }
+        applicationScope.launch {
+            settingsRepository.settings.map { it.extras.replaceShade }.distinctUntilChanged()
+                .collect { ShadeGuard.enabled = it }
         }
     }
 }

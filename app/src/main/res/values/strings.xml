@@ -407,4 +407,21 @@
 
     <!-- Version 1.4.1 -->
     <string name="extras_replace_shade">Top swipe opens Control Center</string>
+
+    <!-- Version 1.4.2 -->
+    <string name="private_folder_title">Private folder</string>
+    <string name="private_state_visible">Visible – tap to hide everything</string>
+    <string name="private_state_hidden">Hidden – tap to unlock</string>
+
+    <!-- Version 1.5 -->
+    <string name="shade_guard_desc">Lets MyAndroid replace Samsung\'s notification panel with its own Control Center while you\'re on the MyAndroid home screen. It only sees which windows are open – no texts or inputs.</string>
+    <string name="shade_helper_info">For this, MyAndroid needs a helper in Accessibility (Installed apps → MyAndroid Control Center).</string>
+    <string name="shade_helper_enable">Turn on helper</string>
+    <string name="wallpaper_title">Wallpapers</string>
+    <string name="wallpaper_add">Add photo</string>
+    <string name="wallpaper_home">Home</string>
+    <string name="wallpaper_lock">Lock screen</string>
+    <string name="wallpaper_both">Both</string>
+    <string name="wallpaper_applied">Wallpaper set</string>
+    <string name="wallpaper_failed">Couldn\'t set wallpaper</string>
 </resources>

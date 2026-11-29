@@ -1,5 +1,13 @@
 # MyAndroid – Versionen
 
+## 1.5.0 (29.11.2026)
+
+- App-Liste: nur einzelne Apps, alphabetisch – Ordner gibt es nur auf dem Startbildschirm
+- Sicherer Ordner: kleines Symbol im Control Center; freigeschaltet erscheint Samsungs Sicherer Ordner vorne auf dem Startbildschirm
+- Eigener privater Ordner entfernt
+- Helfer (Bedienungshilfe): Samsungs Benachrichtigungs-Menü wird auf dem MyAndroid-Startbildschirm sofort geschlossen und durch das Control Center ersetzt
+- Hintergrund-Galerie: Startbildschirm gedrückt halten, zwischen Hintergründen wischen, für Start-, Sperrbildschirm oder beide übernehmen; eigene Fotos
+
 ## 1.4.1 (29.11.2026)
 
 - Samsungs Sicherer Ordner (privater Bereich) erscheint jetzt als Tab in der App-Liste

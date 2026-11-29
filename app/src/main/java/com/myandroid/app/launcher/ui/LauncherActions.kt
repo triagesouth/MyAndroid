@@ -65,7 +65,6 @@ const val PRIVATE_FOLDER_ID = "__private__"
 fun commonAppMenu(app: LauncherApp, actions: LauncherActions): List<AppMenuAction> = buildList {
     add(AppMenuAction(stringResource(R.string.menu_edit_app)) { actions.editApp(app) })
     add(AppMenuAction(stringResource(R.string.menu_hide_app)) { actions.hideApp(app) })
-    add(AppMenuAction(stringResource(R.string.menu_make_private)) { actions.makePrivate(app) })
     add(AppMenuAction(stringResource(R.string.menu_app_settings)) { actions.appSettings(app) })
     if (!app.isSystemApp) {
         add(AppMenuAction(stringResource(R.string.menu_uninstall)) { actions.uninstall(app) })

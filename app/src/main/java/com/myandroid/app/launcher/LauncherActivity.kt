@@ -98,8 +98,8 @@ import com.myandroid.app.launcher.ui.LocalShinePhase
 import com.myandroid.app.launcher.ui.LocalShowLabels
 import com.myandroid.app.launcher.ui.LocalShowPageDots
 import com.myandroid.app.launcher.ui.LocalShowSearchPill
-import com.myandroid.app.launcher.ui.PRIVATE_FOLDER_ID
 import com.myandroid.app.launcher.ui.RecentsOverlay
+import com.myandroid.app.launcher.ui.WallpaperGallery
 import com.myandroid.app.ui.theme.MyAndroidTheme
 import com.myandroid.app.ui.theme.themedTween
 import kotlin.math.roundToInt
@@ -121,6 +121,9 @@ private data class FolderPicker(val app: LauncherApp, val scope: FolderScope)
  * Unser Startbildschirm. Android zeigt ihn, wenn du die Home-Taste drückst –
  * aber nur, wenn du MyAndroid als Startbildschirm ausgewählt hast.
  */
+/** Paketname von Samsungs "Sicherer Ordner". */
+private const val SECURE_FOLDER_PACKAGE = "com.samsung.knox.securefolder"
+
 class LauncherActivity : ComponentActivity() {
 
     // Was gerade offen ist. Die Home-Taste schließt alles (siehe onNewIntent).
@@ -137,6 +140,9 @@ class LauncherActivity : ComponentActivity() {
     private var replaceShade = true
     private var statusBarVisible = true
     private var lastHideAt = 0L
+
+    /** Hintergrund-Galerie offen? */
+    private var galleryOpen by mutableStateOf(false)
 
     /** "Zuletzt benutzt"-Ansicht offen? */
     private var recentsOpen by mutableStateOf(false)
@@ -161,6 +167,7 @@ class LauncherActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setupShadeReplacement()
+        ShadeGuard.openControlCenter = { controlCenterOpen = true }
 
         setContent {
             val settings: AppSettings? by myApp.settingsRepository.settings.collectAsState(initial = null)
@@ -197,13 +204,14 @@ class LauncherActivity : ComponentActivity() {
             val iconShape = current.extras.iconShapeOverride ?: spec.iconShape
 
             // Gespeicherte App-Namen in echte Apps übersetzen. Gelöschte Apps fallen einfach weg.
-            // Private Apps erscheinen nur im Tab "Privat" (nie auf dem Startbildschirm).
             val allLoaded = data?.apps.orEmpty()
             val extras = current.extras
+            // Samsungs "Sicherer Ordner"-Symbol: nur sichtbar, wenn du ihn im Control Center freischaltest.
+            val secureFolderApp = allLoaded.firstOrNull { it.component.packageName == SECURE_FOLDER_PACKAGE }
+            val searchableApps = allLoaded.filter {
+                it.profile != AppProfile.PRIVATE && it.component.packageName != SECURE_FOLDER_PACKAGE
+            }
             // Ausgeblendete Apps erscheinen nirgends – nur noch in der Suche.
-            // Apps im privaten Ordner erscheinen nirgends sonst – auch nicht in der Suche.
-            val privateFolderApps = allLoaded.filter { it.key in extras.privateApps }
-            val searchableApps = allLoaded.filter { it.profile != AppProfile.PRIVATE && it.key !in extras.privateApps }
             val apps = searchableApps.filter { it.key !in extras.hiddenApps }
             val workApps = apps.filter { it.profile == AppProfile.WORK }
             val privateApps = allLoaded.filter { it.profile == AppProfile.PRIVATE }
@@ -216,26 +224,21 @@ class LauncherActivity : ComponentActivity() {
                 return HomeEntry.Folder(item.id, item.name.ifBlank { defaultFolderName }, folderApps, scope)
             }
 
-            // Startbildschirm
-            val homeEntries: List<HomeEntry> = layout?.home.orEmpty().mapNotNull { item ->
-                when (item) {
-                    is HomeItem.App -> byKey[item.key]?.let { HomeEntry.App(it) }
-                    is HomeItem.Folder -> resolveFolder(item, FolderScope.HOME)
-                }
-            }
+            // Startbildschirm (mit Ordnern). Freigeschalteter Sicherer Ordner steht ganz vorne.
+            val homeEntries: List<HomeEntry> =
+                listOfNotNull(secureFolderApp?.takeIf { extras.secureFolderShown }?.let { HomeEntry.App(it) }) +
+                    layout?.home.orEmpty().mapNotNull { item ->
+                        when (item) {
+                            is HomeItem.App -> byKey[item.key]?.let { HomeEntry.App(it) }
+                            is HomeItem.Folder -> resolveFolder(item, FolderScope.HOME)
+                        }
+                    }
             val homeFolders = homeEntries.filterIsInstance<HomeEntry.Folder>()
 
-            // App-Liste: eigene Ordner + alle Apps, die in keinem dieser Ordner sind – alphabetisch.
-            val drawerFolders = layout?.drawerFolders.orEmpty().mapNotNull { resolveFolder(it, FolderScope.DRAWER) }
-            val privateFolder = HomeEntry.Folder(
-                PRIVATE_FOLDER_ID, stringResource(R.string.private_folder), privateFolderApps, FolderScope.DRAWER,
-            )
+            // App-Liste: nur einzelne Apps, alphabetisch – keine Ordner.
+            val drawerFolders = emptyList<HomeEntry.Folder>()
             val drawerEntries: List<HomeEntry>? = data?.let {
-                val inFolders = drawerFolders.flatMap { f -> f.apps.map { a -> a.key } }.toSet()
-                val sorted = (drawerFolders + apps.filter { it.key !in inFolders }.map { HomeEntry.App(it) })
-                    .sortedBy { it.sortName.lowercase() }
-                // Privater Ordner ganz oben (außer er ist versteckt)
-                if (extras.privateFolderHidden) sorted else listOf(privateFolder) + sorted
+                apps.sortedBy { it.label.lowercase() }.map { HomeEntry.App(it) }
             }
 
             // Mitteilungen (für Punkte an Symbolen und die Liste im Control Center)
@@ -311,7 +314,7 @@ class LauncherActivity : ComponentActivity() {
                     openFolderId = null
                 },
                 openDrawer = { drawerOpen = true },
-                openMyAndroid = { openMyAndroid() },
+                openMyAndroid = { galleryOpen = true },
                 addToHome = { app -> addToHome(app) },
                 removeFromHome = { app -> lifecycleScope.launch { layoutRepo.removeFromHome(app.key) } },
                 addToDock = { app -> addToDock(app, dockKeys) },
@@ -324,11 +327,8 @@ class LauncherActivity : ComponentActivity() {
                         folderPicker = FolderPicker(app, scope)
                     }
                 },
-                openFolder = { folder ->
-                    // Privater Ordner: erst mit Fingerabdruck/PIN entsperren
-                    if (folder.id == PRIVATE_FOLDER_ID) unlockPrivate { openFolderId = folder.id } else openFolderId = folder.id
-                },
-                renameFolder = { folder -> if (folder.id != PRIVATE_FOLDER_ID) nameDialog = NameDialog.Rename(folder) },
+                openFolder = { folder -> openFolderId = folder.id },
+                renameFolder = { folder -> nameDialog = NameDialog.Rename(folder) },
                 dissolveFolder = { folder ->
                     openFolderId = null
                     lifecycleScope.launch {
@@ -338,13 +338,7 @@ class LauncherActivity : ComponentActivity() {
                         }
                     }
                 },
-                removeFromFolder = remove@{ app, folder ->
-                    if (folder.id == PRIVATE_FOLDER_ID) {
-                        lifecycleScope.launch {
-                            myApp.settingsRepository.updateExtras { it.copy(privateApps = it.privateApps - app.key) }
-                        }
-                        return@remove
-                    }
+                removeFromFolder = { app, folder ->
                     lifecycleScope.launch {
                         when (folder.scope) {
                             FolderScope.HOME -> if (!layoutRepo.removeFromFolder(app.key, folder.id)) {
@@ -356,13 +350,6 @@ class LauncherActivity : ComponentActivity() {
                 },
                 appSettings = { app -> myApp.appRepository.openAppSettings(app) },
                 uninstall = { app -> myApp.appRepository.uninstall(app) },
-                makePrivate = { app ->
-                    lifecycleScope.launch {
-                        myApp.settingsRepository.updateExtras { it.copy(privateApps = it.privateApps + app.key) }
-                        layoutRepo.removeFromHome(app.key)
-                    }
-                    toast(getString(R.string.private_moved))
-                },
                 hideApp = { app ->
                     lifecycleScope.launch { myApp.settingsRepository.updateExtras { it.copy(hiddenApps = it.hiddenApps + app.key) } }
                 },
@@ -434,6 +421,8 @@ class LauncherActivity : ComponentActivity() {
                             notifications = notifications,
                             appFor = { pkg -> byPackage[pkg]?.firstOrNull() },
                             iconShape = iconShape,
+                            privateVisible = extras.secureFolderShown,
+                            onTogglePrivate = { toggleSecureFolder(extras.secureFolderShown, data?.privateSpace) },
                             controls = systemControls,
                             hiddenTiles = current.ccHiddenTiles,
                             onOpenMyAndroid = { openMyAndroid() },
@@ -461,12 +450,26 @@ class LauncherActivity : ComponentActivity() {
                                 data?.privateSpace?.let { myApp.appRepository.setPrivateSpaceLocked(it, locked) }
                             },
                             asList = current.drawerAsList,
-                            privateFolder = privateFolder,
                             modifier = Modifier.graphicsLayer {
                                 val p = drawerProgress.value
                                 translationY = (1f - p) * size.height * 0.6f
                                 alpha = (p * 1.6f).coerceAtMost(1f)
                             },
+                        )
+                    }
+
+                    // Hintergrund-Galerie (Startbildschirm gedrückt halten)
+                    AnimatedVisibility(
+                        visible = galleryOpen,
+                        enter = fadeIn(themedTween(220)) + scaleIn(themedTween(280), initialScale = 1.06f),
+                        exit = fadeOut(themedTween(180)) + scaleOut(themedTween(180), targetScale = 1.06f),
+                    ) {
+                        WallpaperGallery(
+                            onOpenSettings = {
+                                galleryOpen = false
+                                openMyAndroid()
+                            },
+                            onClose = { galleryOpen = false },
                         )
                     }
 
@@ -487,7 +490,7 @@ class LauncherActivity : ComponentActivity() {
                         )
                     }
 
-                    val openFolder = (homeFolders + drawerFolders + privateFolder).firstOrNull { it.id == openFolderId }
+                    val openFolder = (homeFolders + drawerFolders).firstOrNull { it.id == openFolderId }
                     AnimatedVisibility(
                         visible = openFolder != null,
                         enter = fadeIn(themedTween(250)) + scaleIn(themedTween(250), initialScale = 0.92f),
@@ -650,11 +653,28 @@ class LauncherActivity : ComponentActivity() {
         )
     }
 
+    /**
+     * Kachel "Sicherer Ordner" im Control Center:
+     * - versteckt → Fingerabdruck/PIN → Samsungs Sicherer Ordner erscheint vorne auf dem Startbildschirm
+     * - sichtbar → das Symbol verschwindet komplett (und der Ordner wird gesperrt, wenn Android das erlaubt)
+     */
+    private fun toggleSecureFolder(currentlyShown: Boolean, space: PrivateSpace?) {
+        if (currentlyShown) {
+            lifecycleScope.launch { myApp.settingsRepository.updateExtras { it.copy(secureFolderShown = false) } }
+            if (space != null && !space.locked) myApp.appRepository.setPrivateSpaceLocked(space, true)
+            controlCenterOpen = false
+        } else {
+            unlockPrivate {
+                lifecycleScope.launch { myApp.settingsRepository.updateExtras { it.copy(secureFolderShown = true) } }
+                controlCenterOpen = false
+            }
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         // Beim Verlassen wieder sperren und den privaten Ordner schließen.
         privateUnlocked = false
-        if (openFolderId == PRIVATE_FOLDER_ID) openFolderId = null
     }
 
     /**
@@ -690,6 +710,21 @@ class LauncherActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) applyStatusBarMode()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ShadeGuard.launcherOnTop = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        ShadeGuard.launcherOnTop = false
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        ShadeGuard.openControlCenter = null
     }
 
     override fun onStart() {
@@ -816,6 +851,7 @@ class LauncherActivity : ComponentActivity() {
         controlCenterOpen = false
         editingApp = null
         recentsOpen = false
+        galleryOpen = false
         drag.cancel()
     }
 

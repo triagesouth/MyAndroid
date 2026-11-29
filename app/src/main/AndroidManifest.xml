@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Privater Ordner: mit Fingerabdruck/PIN entsperren. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Hintergrundbilder setzen (Galerie beim langen Drücken auf den Startbildschirm). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <!-- Privater Bereich (Android 15+): nur der Standard-Startbildschirm darf ihn anzeigen. -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
@@ -114,6 +116,20 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <!-- Hilfsdienst: ersetzt Samsungs Menü auf dem MyAndroid-Startbildschirm durch das Control Center. -->
+        <service
+            android:name=".launcher.ShadeGuardService"
+            android:exported="false"
+            android:label="MyAndroid Control Center"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/shade_guard_config" />
         </service>
     </application>
 
