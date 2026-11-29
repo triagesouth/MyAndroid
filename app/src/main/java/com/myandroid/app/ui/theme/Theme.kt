@@ -9,6 +9,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.engine.theme.ThemeEngine
@@ -62,3 +63,12 @@ fun Modifier.themedBackground(): Modifier {
         background(MaterialTheme.colorScheme.background)
     }
 }
+
+/**
+ * Eine Flächenfarbe, die IMMER voll deckend ist – auch bei Themes mit
+ * durchsichtigen Karten (z. B. Glas). Für Menüs, Dialoge und Ordner.
+ */
+@Composable
+fun opaqueSurfaceColor(): Color =
+    MaterialTheme.colorScheme.surfaceContainerHigh
+        .compositeOver(MaterialTheme.colorScheme.background.copy(alpha = 1f))

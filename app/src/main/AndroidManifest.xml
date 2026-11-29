@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Erlaubt, Android um das Deinstallieren einer App zu bitten (Android fragt immer selbst nach). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <!-- Damit der Launcher deine Apps sehen und die Standard-Apps fürs Dock finden darf. -->
     <queries>
         <intent>
@@ -27,6 +30,7 @@
 
     <application
         android:name=".MyAndroidApplication"
+        android:localeConfig="@xml/locales_config"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

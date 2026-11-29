@@ -1,0 +1,342 @@
+package com.myandroid.app.launcher
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val Context.layoutDataStore: DataStore<Preferences> by preferencesDataStore(name = "launcher_layout")
+
+/** Ein Platz auf dem Startbildschirm: entweder eine App oder ein Ordner. */
+sealed interface HomeItem {
+    data class App(val key: String) : HomeItem
+    data class Folder(val id: String, val name: String, val apps: List<String>) : HomeItem
+}
+
+/**
+ * Was auf dem Startbildschirm und im Dock liegt (in dieser Reihenfolge).
+ * dock = null heißt: noch nie geändert → automatisch die Standard-Apps.
+ */
+data class LauncherLayout(
+    val home: List<HomeItem>,
+    val dock: List<String>?,
+    /** Ordner in der App-Liste (getrennt von den Ordnern auf dem Startbildschirm). */
+    val drawerFolders: List<HomeItem.Folder> = emptyList(),
+) {
+    val folders: List<HomeItem.Folder> get() = home.filterIsInstance<HomeItem.Folder>()
+}
+
+/** Speichert die Anordnung des Startbildschirms dauerhaft. */
+class LauncherLayoutRepository(context: Context) {
+
+    companion object {
+        /** 4 Spalten × 5 Reihen. Ein Ordner belegt einen Platz. */
+        const val MAX_HOME = 20
+        const val MAX_DOCK = 5
+    }
+
+    private val dataStore = context.applicationContext.layoutDataStore
+
+    private object Keys {
+        /** Alte Version (nur Apps, eine pro Zeile) – wird automatisch übernommen. */
+        val HOME_V1 = stringPreferencesKey("home")
+        /** Neue Version mit Ordnern, als JSON gespeichert. */
+        val HOME = stringPreferencesKey("home_v2")
+        val DOCK = stringPreferencesKey("dock")
+        /** Ordner in der App-Liste, als JSON gespeichert. */
+        val DRAWER_FOLDERS = stringPreferencesKey("drawer_folders")
+    }
+
+    private fun String.toKeyList(): List<String> = split('\n').filter { it.isNotBlank() }
+    private fun List<String>.toStored(): String = joinToString("\n")
+
+    // ---------- Lesen & Schreiben ----------
+
+    private fun readHome(prefs: Preferences): List<HomeItem> {
+        val json = prefs[Keys.HOME]
+        if (json == null) {
+            // Noch nichts im neuen Format: alte Liste übernehmen.
+            return prefs[Keys.HOME_V1]?.toKeyList().orEmpty().map { HomeItem.App(it) }
+        }
+        return try {
+            val array = JSONArray(json)
+            (0 until array.length()).mapNotNull { i ->
+                val obj = array.getJSONObject(i)
+                when (obj.optString("type")) {
+                    "app" -> HomeItem.App(obj.getString("key"))
+                    "folder" -> {
+                        val apps = obj.getJSONArray("apps")
+                        HomeItem.Folder(
+                            id = obj.getString("id"),
+                            name = obj.optString("name"),
+                            apps = (0 until apps.length()).map { apps.getString(it) },
+                        )
+                    }
+                    else -> null
+                }
+            }
+        } catch (e: Exception) {
+            emptyList() // kaputte Daten: lieber leer starten als abstürzen
+        }
+    }
+
+    private fun writeHome(prefs: MutablePreferences, home: List<HomeItem>) {
+        // Leere Ordner verschwinden automatisch.
+        val cleaned = home.filterNot { it is HomeItem.Folder && it.apps.isEmpty() }
+        val array = JSONArray()
+        cleaned.forEach { item ->
+            val obj = when (item) {
+                is HomeItem.App -> JSONObject().put("type", "app").put("key", item.key)
+                is HomeItem.Folder -> JSONObject()
+                    .put("type", "folder")
+                    .put("id", item.id)
+                    .put("name", item.name)
+                    .put("apps", JSONArray(item.apps))
+            }
+            array.put(obj)
+        }
+        prefs[Keys.HOME] = array.toString()
+    }
+
+    /** Liest den Startbildschirm, lässt [change] ihn ändern und speichert das Ergebnis. */
+    private suspend fun updateHome(change: (List<HomeItem>) -> List<HomeItem>) {
+        dataStore.edit { prefs -> writeHome(prefs, change(readHome(prefs))) }
+    }
+
+    /** Entfernt eine App von überall auf dem Startbildschirm (auch aus Ordnern). */
+    private fun List<HomeItem>.withoutApp(key: String): List<HomeItem> = mapNotNull { item ->
+        when (item) {
+            is HomeItem.App -> item.takeIf { it.key != key }
+            is HomeItem.Folder -> item.copy(apps = item.apps - key)
+        }
+    }
+
+    private fun List<HomeItem>.containsApp(key: String): Boolean = any { item ->
+        when (item) {
+            is HomeItem.App -> item.key == key
+            is HomeItem.Folder -> key in item.apps
+        }
+    }
+
+    val layout: Flow<LauncherLayout> = dataStore.data
+        .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+        .map { prefs ->
+            LauncherLayout(
+                home = readHome(prefs),
+                dock = prefs[Keys.DOCK]?.toKeyList(),
+                drawerFolders = readDrawerFolders(prefs),
+            )
+        }
+
+    // ---------- Startbildschirm ----------
+
+    /** @return false, wenn der Startbildschirm schon voll ist. */
+    suspend fun addToHome(key: String): Boolean {
+        var added = true
+        updateHome { home ->
+            when {
+                home.containsApp(key) -> home
+                home.size >= MAX_HOME -> { added = false; home }
+                else -> home + HomeItem.App(key)
+            }
+        }
+        return added
+    }
+
+    suspend fun removeFromHome(key: String) {
+        updateHome { home -> home.filterNot { it is HomeItem.App && it.key == key } }
+    }
+
+    // ---------- Ordner ----------
+
+    /**
+     * Legt einen neuen Ordner mit dieser App an. Lag die App schon auf dem
+     * Startbildschirm, nimmt der Ordner genau ihren Platz ein.
+     * @return false, wenn kein Platz mehr ist.
+     */
+    suspend fun createFolder(key: String, name: String): Boolean {
+        var created = true
+        updateHome { home ->
+            val folder = HomeItem.Folder(id = UUID.randomUUID().toString(), name = name, apps = listOf(key))
+            val index = home.indexOfFirst { it is HomeItem.App && it.key == key }
+            when {
+                index >= 0 -> home.toMutableList().apply { this[index] = folder }.withoutAppExcept(folder.id, key)
+                home.size >= MAX_HOME -> { created = false; home }
+                else -> home.withoutApp(key) + folder
+            }
+        }
+        return created
+    }
+
+    /**
+     * Macht aus zwei Apps einen Ordner: [draggedKey] wurde auf [targetKey] gezogen.
+     * Der Ordner nimmt den Platz der Ziel-App ein.
+     * @return die ID des neuen Ordners, oder null wenn die Ziel-App nicht (mehr) da ist.
+     */
+    suspend fun createFolderFromApps(targetKey: String, draggedKey: String, name: String): String? {
+        val id = UUID.randomUUID().toString()
+        var created = false
+        updateHome { home ->
+            val index = home.indexOfFirst { it is HomeItem.App && it.key == targetKey }
+            if (index < 0 || targetKey == draggedKey) return@updateHome home
+            created = true
+            val result = home.toMutableList()
+            result[index] = HomeItem.Folder(id = id, name = name, apps = listOf(targetKey, draggedKey))
+            // Die gezogene App von ihrem alten Platz (oder aus einem anderen Ordner) entfernen.
+            result.withoutAppExcept(id, draggedKey).filterNot { it is HomeItem.App && it.key == draggedKey }
+        }
+        return if (created) id else null
+    }
+
+    /** Wie withoutApp, aber lässt die App im angegebenen Ordner. */
+    private fun List<HomeItem>.withoutAppExcept(folderId: String, key: String): List<HomeItem> = map { item ->
+        if (item is HomeItem.Folder && item.id != folderId) item.copy(apps = item.apps - key) else item
+    }
+
+    /** Verschiebt eine App in einen bestehenden Ordner (von überall her). */
+    suspend fun moveToFolder(key: String, folderId: String) {
+        updateHome { home ->
+            home.withoutApp(key).map { item ->
+                if (item is HomeItem.Folder && item.id == folderId) item.copy(apps = item.apps + key) else item
+            }
+        }
+    }
+
+    /**
+     * Holt eine App aus einem Ordner zurück auf den Startbildschirm (direkt hinter den Ordner).
+     * @return false, wenn dafür kein Platz ist.
+     */
+    suspend fun removeFromFolder(key: String, folderId: String): Boolean {
+        var moved = true
+        updateHome { home ->
+            val index = home.indexOfFirst { it is HomeItem.Folder && it.id == folderId }
+            if (index < 0) return@updateHome home
+            val folder = home[index] as HomeItem.Folder
+            val remaining = folder.apps - key
+            val result = home.toMutableList()
+            when {
+                // Letzte App im Ordner: Ordner wird durch die App ersetzt.
+                remaining.isEmpty() -> result[index] = HomeItem.App(key)
+                home.size >= MAX_HOME -> moved = false
+                else -> {
+                    result[index] = folder.copy(apps = remaining)
+                    result.add(index + 1, HomeItem.App(key))
+                }
+            }
+            if (moved) result else home
+        }
+        return moved
+    }
+
+    suspend fun renameFolder(folderId: String, name: String) {
+        updateHome { home ->
+            home.map { if (it is HomeItem.Folder && it.id == folderId) it.copy(name = name) else it }
+        }
+    }
+
+    /** Löst den Ordner auf: Seine Apps liegen danach einzeln an seiner Stelle. */
+    suspend fun dissolveFolder(folderId: String) {
+        updateHome { home ->
+            home.flatMap { item ->
+                if (item is HomeItem.Folder && item.id == folderId) item.apps.map { HomeItem.App(it) } else listOf(item)
+            }
+        }
+    }
+
+    // ---------- Ordner in der App-Liste ----------
+
+    private fun readDrawerFolders(prefs: Preferences): List<HomeItem.Folder> {
+        val json = prefs[Keys.DRAWER_FOLDERS] ?: return emptyList()
+        return try {
+            val array = JSONArray(json)
+            (0 until array.length()).map { i ->
+                val obj = array.getJSONObject(i)
+                val apps = obj.getJSONArray("apps")
+                HomeItem.Folder(
+                    id = obj.getString("id"),
+                    name = obj.optString("name"),
+                    apps = (0 until apps.length()).map { apps.getString(it) },
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** Liest die App-Listen-Ordner, lässt [change] sie ändern und speichert (leere Ordner fallen weg). */
+    private suspend fun updateDrawerFolders(change: (List<HomeItem.Folder>) -> List<HomeItem.Folder>) {
+        dataStore.edit { prefs ->
+            val array = JSONArray()
+            change(readDrawerFolders(prefs)).filter { it.apps.isNotEmpty() }.forEach { folder ->
+                array.put(
+                    JSONObject()
+                        .put("id", folder.id)
+                        .put("name", folder.name)
+                        .put("apps", JSONArray(folder.apps)),
+                )
+            }
+            prefs[Keys.DRAWER_FOLDERS] = array.toString()
+        }
+    }
+
+    private fun List<HomeItem.Folder>.withoutApps(keys: List<String>) = map { it.copy(apps = it.apps - keys.toSet()) }
+
+    /** Neuer Ordner in der App-Liste mit diesen Apps. @return die ID des Ordners. */
+    suspend fun drawerCreateFolder(keys: List<String>, name: String): String {
+        val id = UUID.randomUUID().toString()
+        updateDrawerFolders { folders ->
+            folders.withoutApps(keys) + HomeItem.Folder(id = id, name = name, apps = keys.distinct())
+        }
+        return id
+    }
+
+    suspend fun drawerMoveToFolder(key: String, folderId: String) {
+        updateDrawerFolders { folders ->
+            folders.withoutApps(listOf(key)).map { if (it.id == folderId) it.copy(apps = it.apps + key) else it }
+        }
+    }
+
+    /** Holt eine App aus dem Ordner zurück in die normale App-Liste. */
+    suspend fun drawerRemoveFromFolder(key: String, folderId: String) {
+        updateDrawerFolders { folders ->
+            folders.map { if (it.id == folderId) it.copy(apps = it.apps - key) else it }
+        }
+    }
+
+    suspend fun drawerRenameFolder(folderId: String, name: String) {
+        updateDrawerFolders { folders -> folders.map { if (it.id == folderId) it.copy(name = name) else it } }
+    }
+
+    /** Löst den Ordner auf: Seine Apps stehen danach wieder einzeln in der App-Liste. */
+    suspend fun drawerDissolveFolder(folderId: String) {
+        updateDrawerFolders { folders -> folders.filterNot { it.id == folderId } }
+    }
+
+    // ---------- Dock ----------
+
+    /**
+     * @param currentDock das Dock, wie es gerade angezeigt wird (auch die Standard-Apps).
+     * @return false, wenn das Dock schon voll ist.
+     */
+    suspend fun addToDock(key: String, currentDock: List<String>): Boolean {
+        if (key in currentDock) return true
+        if (currentDock.size >= MAX_DOCK) return false
+        dataStore.edit { it[Keys.DOCK] = (currentDock + key).toStored() }
+        return true
+    }
+
+    suspend fun removeFromDock(key: String, currentDock: List<String>) {
+        dataStore.edit { it[Keys.DOCK] = (currentDock - key).toStored() }
+    }
+}

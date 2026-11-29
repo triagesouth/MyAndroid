@@ -3,6 +3,7 @@ package com.myandroid.app.launcher
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -10,25 +11,61 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import com.myandroid.app.MainActivity
 import com.myandroid.app.MyAndroidApplication
+import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.ThemeMode
 import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.launcher.ui.AppDrawer
+import com.myandroid.app.launcher.ui.AppIcon
+import com.myandroid.app.launcher.ui.DragSource
+import com.myandroid.app.launcher.ui.DragState
+import com.myandroid.app.launcher.ui.DropResult
+import com.myandroid.app.launcher.ui.DropTargets
+import com.myandroid.app.launcher.ui.FolderNameDialog
+import com.myandroid.app.launcher.ui.FolderOverlay
+import com.myandroid.app.launcher.ui.FolderPickerDialog
+import com.myandroid.app.launcher.ui.FolderScope
+import com.myandroid.app.launcher.ui.HomeEntry
 import com.myandroid.app.launcher.ui.HomeScreen
+import com.myandroid.app.launcher.ui.LauncherActions
 import com.myandroid.app.ui.theme.MyAndroidTheme
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+/** Welcher Namens-Dialog gerade offen ist. */
+private sealed interface NameDialog {
+    /** Neuer Ordner aus dem Menü ("In Ordner verschieben" → "Neuer Ordner"). */
+    data class NewFolder(val app: LauncherApp, val scope: FolderScope) : NameDialog
+    data class Rename(val folder: HomeEntry.Folder) : NameDialog
+    /** Gerade per Ziehen entstanden: Name vergeben (Abbrechen behält den Standardnamen). */
+    data class NameNewFolder(val folderId: String, val scope: FolderScope, val currentName: String) : NameDialog
+}
+
+/** Für welche App (und welchen Bereich) gerade die Ordner-Auswahl offen ist. */
+private data class FolderPicker(val app: LauncherApp, val scope: FolderScope)
 
 /**
  * Unser Startbildschirm. Android zeigt ihn, wenn du die Home-Taste drückst –
@@ -36,19 +73,27 @@ import com.myandroid.app.ui.theme.MyAndroidTheme
  */
 class LauncherActivity : ComponentActivity() {
 
-    /** Ist die App-Liste gerade offen? */
+    // Was gerade offen ist. Die Home-Taste schließt alles (siehe onNewIntent).
     private var drawerOpen by mutableStateOf(false)
+    private var openFolderId by mutableStateOf<String?>(null)
+    private var folderPicker by mutableStateOf<FolderPicker?>(null)
+    private var nameDialog by mutableStateOf<NameDialog?>(null)
+
+    /** Was gerade mit dem Finger gezogen wird. */
+    private val drag = DragState()
+
+    private val myApp get() = application as MyAndroidApplication
+    private val layoutRepo get() = myApp.launcherLayoutRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val app = application as MyAndroidApplication
-
         setContent {
-            val settings: AppSettings? by app.settingsRepository.settings.collectAsState(initial = null)
+            val settings: AppSettings? by myApp.settingsRepository.settings.collectAsState(initial = null)
+            val layout: LauncherLayout? by layoutRepo.layout.collectAsState(initial = null)
+            val data by myApp.appRepository.data.collectAsState()
             val current = settings ?: return@setContent
-            val data by app.appRepository.data.collectAsState()
 
             val darkTheme = when (current.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -56,6 +101,39 @@ class LauncherActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
             val spec = BuiltInThemes.byId(current.activeThemeId)
+
+            // Gespeicherte App-Namen in echte Apps übersetzen. Gelöschte Apps fallen einfach weg.
+            val apps = data?.apps.orEmpty()
+            val byKey = remember(apps) { apps.associateBy { it.key } }
+            val defaultFolderName = stringResource(R.string.folder_default_name)
+
+            fun resolveFolder(item: HomeItem.Folder, scope: FolderScope): HomeEntry.Folder? {
+                val folderApps = item.apps.mapNotNull { byKey[it] }
+                if (folderApps.isEmpty()) return null
+                return HomeEntry.Folder(item.id, item.name.ifBlank { defaultFolderName }, folderApps, scope)
+            }
+
+            // Startbildschirm
+            val homeEntries: List<HomeEntry> = layout?.home.orEmpty().mapNotNull { item ->
+                when (item) {
+                    is HomeItem.App -> byKey[item.key]?.let { HomeEntry.App(it) }
+                    is HomeItem.Folder -> resolveFolder(item, FolderScope.HOME)
+                }
+            }
+            val homeFolders = homeEntries.filterIsInstance<HomeEntry.Folder>()
+
+            // App-Liste: eigene Ordner + alle Apps, die in keinem dieser Ordner sind – alphabetisch.
+            val drawerFolders = layout?.drawerFolders.orEmpty().mapNotNull { resolveFolder(it, FolderScope.DRAWER) }
+            val drawerEntries: List<HomeEntry>? = data?.let {
+                val inFolders = drawerFolders.flatMap { f -> f.apps.map { a -> a.key } }.toSet()
+                (drawerFolders + apps.filter { it.key !in inFolders }.map { HomeEntry.App(it) })
+                    .sortedBy { it.sortName.lowercase() }
+            }
+
+            val dockApps = layout?.dock?.mapNotNull { byKey[it] } ?: data?.dock.orEmpty()
+            val dockKeys = dockApps.map { it.key }
+
+            fun foldersOf(scope: FolderScope) = if (scope == FolderScope.HOME) homeFolders else drawerFolders
 
             // Auf dem Hintergrundbild: helle Symbole. In der hellen App-Liste: dunkle Symbole.
             val lightBars = drawerOpen && !darkTheme
@@ -69,40 +147,269 @@ class LauncherActivity : ComponentActivity() {
                 onDispose {}
             }
 
+            val actions = LauncherActions(
+                launch = { app ->
+                    myApp.appRepository.launch(app)
+                    drawerOpen = false
+                    openFolderId = null
+                },
+                openDrawer = { drawerOpen = true },
+                openMyAndroid = { openMyAndroid() },
+                addToHome = { app -> addToHome(app) },
+                removeFromHome = { app -> lifecycleScope.launch { layoutRepo.removeFromHome(app.key) } },
+                addToDock = { app -> addToDock(app, dockKeys) },
+                removeFromDock = { app -> lifecycleScope.launch { layoutRepo.removeFromDock(app.key, dockKeys) } },
+                chooseFolder = { app, scope ->
+                    // Noch keine Ordner in diesem Bereich? Dann direkt einen neuen anlegen.
+                    if (foldersOf(scope).isEmpty()) {
+                        nameDialog = NameDialog.NewFolder(app, scope)
+                    } else {
+                        folderPicker = FolderPicker(app, scope)
+                    }
+                },
+                openFolder = { folder -> openFolderId = folder.id },
+                renameFolder = { folder -> nameDialog = NameDialog.Rename(folder) },
+                dissolveFolder = { folder ->
+                    openFolderId = null
+                    lifecycleScope.launch {
+                        when (folder.scope) {
+                            FolderScope.HOME -> layoutRepo.dissolveFolder(folder.id)
+                            FolderScope.DRAWER -> layoutRepo.drawerDissolveFolder(folder.id)
+                        }
+                    }
+                },
+                removeFromFolder = { app, folder ->
+                    lifecycleScope.launch {
+                        when (folder.scope) {
+                            FolderScope.HOME -> if (!layoutRepo.removeFromFolder(app.key, folder.id)) {
+                                toast(getString(R.string.toast_no_space_home))
+                            }
+                            FolderScope.DRAWER -> layoutRepo.drawerRemoveFromFolder(app.key, folder.id)
+                        }
+                    }
+                },
+                appSettings = { app -> myApp.appRepository.openAppSettings(app) },
+                uninstall = { app -> myApp.appRepository.uninstall(app) },
+            )
+
+            val onDrop: (DropResult) -> Unit = { result -> handleDrop(result, dockKeys, defaultFolderName) }
+
             MyAndroidTheme(spec = spec, darkTheme = darkTheme) {
                 Box(Modifier.fillMaxSize()) {
                     HomeScreen(
-                        dock = data?.dock.orEmpty(),
+                        entries = homeEntries,
+                        dock = dockApps,
                         iconShape = spec.iconShape,
-                        onLaunch = { app.appRepository.launch(it) },
-                        onOpenDrawer = { drawerOpen = true },
-                        onOpenMyAndroid = { openMyAndroid() },
+                        actions = actions,
+                        drag = drag,
+                        onDrop = onDrop,
                     )
+
                     AnimatedVisibility(
                         visible = drawerOpen,
                         enter = slideInVertically { it / 8 } + fadeIn(),
                         exit = slideOutVertically { it / 8 } + fadeOut(),
                     ) {
                         AppDrawer(
-                            apps = data?.apps,
+                            entries = drawerEntries,
+                            allApps = apps,
                             iconShape = spec.iconShape,
-                            onLaunch = {
-                                app.appRepository.launch(it)
-                                drawerOpen = false
-                            },
-                            onAppInfo = { app.appRepository.openAppInfo(it) },
+                            actions = actions,
+                            drag = drag,
+                            onDrop = onDrop,
                             onClose = { drawerOpen = false },
                         )
+                    }
+
+                    val openFolder = (homeFolders + drawerFolders).firstOrNull { it.id == openFolderId }
+                    AnimatedVisibility(
+                        visible = openFolder != null,
+                        enter = fadeIn() + scaleIn(initialScale = 0.92f),
+                        exit = fadeOut() + scaleOut(targetScale = 0.92f),
+                    ) {
+                        // Beim Schließen merken wir uns den Ordner, damit die Animation ihn noch zeigen kann.
+                        val shown = remember { openFolder }
+                        val folder = openFolder ?: shown
+                        if (folder != null) {
+                            FolderOverlay(
+                                folder = folder,
+                                iconShape = spec.iconShape,
+                                actions = actions,
+                                onClose = { openFolderId = null },
+                            )
+                        }
+                    }
+
+                    // Die gezogene App hängt am Finger.
+                    drag.app?.let { app ->
+                        val halfPx = with(LocalDensity.current) { 30.dp.toPx() }
+                        AppIcon(
+                            app = app,
+                            size = 60.dp,
+                            shape = spec.iconShape,
+                            modifier = Modifier
+                                .offset {
+                                    IntOffset(
+                                        (drag.position.x - halfPx).roundToInt(),
+                                        (drag.position.y - halfPx).roundToInt(),
+                                    )
+                                }
+                                .graphicsLayer {
+                                    scaleX = 1.1f
+                                    scaleY = 1.1f
+                                    alpha = 0.95f
+                                },
+                        )
+                    }
+
+                    folderPicker?.let { picker ->
+                        FolderPickerDialog(
+                            folders = foldersOf(picker.scope),
+                            onPick = { folderId ->
+                                folderPicker = null
+                                lifecycleScope.launch {
+                                    when (picker.scope) {
+                                        FolderScope.HOME -> {
+                                            layoutRepo.moveToFolder(picker.app.key, folderId)
+                                            drawerOpen = false
+                                        }
+                                        FolderScope.DRAWER -> layoutRepo.drawerMoveToFolder(picker.app.key, folderId)
+                                    }
+                                }
+                            },
+                            onNewFolder = {
+                                folderPicker = null
+                                nameDialog = NameDialog.NewFolder(picker.app, picker.scope)
+                            },
+                            onDismiss = { folderPicker = null },
+                        )
+                    }
+
+                    when (val dialog = nameDialog) {
+                        is NameDialog.NewFolder -> FolderNameDialog(
+                            title = stringResource(R.string.folder_new),
+                            initialName = defaultFolderName,
+                            onConfirm = { name ->
+                                nameDialog = null
+                                when (dialog.scope) {
+                                    FolderScope.HOME -> createHomeFolder(dialog.app, name)
+                                    FolderScope.DRAWER -> lifecycleScope.launch {
+                                        layoutRepo.drawerCreateFolder(listOf(dialog.app.key), name)
+                                    }
+                                }
+                            },
+                            onDismiss = { nameDialog = null },
+                        )
+                        is NameDialog.Rename -> FolderNameDialog(
+                            title = stringResource(R.string.folder_rename_title),
+                            initialName = dialog.folder.name,
+                            onConfirm = { name ->
+                                nameDialog = null
+                                renameFolder(dialog.folder.id, dialog.folder.scope, name)
+                            },
+                            onDismiss = { nameDialog = null },
+                        )
+                        is NameDialog.NameNewFolder -> FolderNameDialog(
+                            title = stringResource(R.string.folder_new),
+                            initialName = dialog.currentName,
+                            onConfirm = { name ->
+                                nameDialog = null
+                                renameFolder(dialog.folderId, dialog.scope, name)
+                            },
+                            onDismiss = { nameDialog = null },
+                        )
+                        null -> Unit
                     }
                 }
             }
         }
     }
 
-    /** Home-Taste gedrückt, während wir schon sichtbar sind: App-Liste schließen. */
+    /**
+     * Eine gezogene App wurde losgelassen. Das Ziehen wirkt nur im eigenen Bereich:
+     * - auf einer App → neuer Ordner mit beiden (danach Name vergeben)
+     * - auf einem Ordner → hinein
+     * - auf dem Dock (nur Startbildschirm) → ins Dock
+     * - ins Freie → bleibt, wo sie war
+     */
+    private fun handleDrop(result: DropResult, dockKeys: List<String>, defaultFolderName: String) {
+        val app = result.app
+        val target = result.targetId?.removePrefix(result.source.prefix) ?: return
+        val scope = if (result.source == DragSource.HOME) FolderScope.HOME else FolderScope.DRAWER
+
+        when {
+            result.targetId == DropTargets.DOCK -> addToDock(app, dockKeys)
+            target.startsWith("folder:") -> lifecycleScope.launch {
+                val folderId = target.removePrefix("folder:")
+                when (scope) {
+                    FolderScope.HOME -> layoutRepo.moveToFolder(app.key, folderId)
+                    FolderScope.DRAWER -> layoutRepo.drawerMoveToFolder(app.key, folderId)
+                }
+            }
+            target.startsWith("app:") -> lifecycleScope.launch {
+                val targetKey = target.removePrefix("app:")
+                val folderId = when (scope) {
+                    FolderScope.HOME -> layoutRepo.createFolderFromApps(targetKey, app.key, defaultFolderName)
+                    FolderScope.DRAWER -> layoutRepo.drawerCreateFolder(listOf(targetKey, app.key), defaultFolderName)
+                }
+                if (folderId != null) nameDialog = NameDialog.NameNewFolder(folderId, scope, defaultFolderName)
+            }
+        }
+    }
+
+    private fun renameFolder(folderId: String, scope: FolderScope, name: String) {
+        lifecycleScope.launch {
+            when (scope) {
+                FolderScope.HOME -> layoutRepo.renameFolder(folderId, name)
+                FolderScope.DRAWER -> layoutRepo.drawerRenameFolder(folderId, name)
+            }
+        }
+    }
+
+    private fun addToHome(app: LauncherApp) {
+        lifecycleScope.launch {
+            if (layoutRepo.addToHome(app.key)) {
+                drawerOpen = false // zurück zum Startbildschirm, damit man die App gleich sieht
+                openFolderId = null
+            } else {
+                toast(getString(R.string.toast_home_full, LauncherLayoutRepository.MAX_HOME))
+            }
+        }
+    }
+
+    private fun createHomeFolder(app: LauncherApp, name: String) {
+        lifecycleScope.launch {
+            if (layoutRepo.createFolder(app.key, name)) {
+                drawerOpen = false
+            } else {
+                toast(getString(R.string.toast_home_full, LauncherLayoutRepository.MAX_HOME))
+            }
+        }
+    }
+
+    private fun addToDock(app: LauncherApp, currentDock: List<String>) {
+        lifecycleScope.launch {
+            if (layoutRepo.addToDock(app.key, currentDock)) {
+                drawerOpen = false
+                openFolderId = null
+            } else {
+                toast(getString(R.string.toast_dock_full, LauncherLayoutRepository.MAX_DOCK))
+            }
+        }
+    }
+
+    private fun toast(text: String) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Home-Taste gedrückt, während wir schon sichtbar sind: alles schließen. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         drawerOpen = false
+        openFolderId = null
+        folderPicker = null
+        nameDialog = null
+        drag.cancel()
     }
 
     private fun openMyAndroid() {

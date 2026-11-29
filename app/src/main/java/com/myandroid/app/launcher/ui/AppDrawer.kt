@@ -2,13 +2,11 @@ package com.myandroid.app.launcher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,33 +37,43 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.myandroid.app.R
 import com.myandroid.app.engine.theme.IconShape
 import com.myandroid.app.launcher.LauncherApp
 
 /**
- * Die Liste aller Apps mit Suche.
+ * Die Liste aller Apps (mit eigenen Ordnern) und Suche.
+ * App gedrückt halten = Menü. Gedrückt halten und ziehen = auf eine andere App → neuer Ordner,
+ * auf einen Ordner → hinein. Die App-Liste bleibt dabei offen.
  * Schließen: Zurück-Geste, Home-Taste oder oben am Griff nach unten ziehen.
+ *
+ * @param entries Apps und Ordner, alphabetisch sortiert (null = wird noch geladen)
+ * @param allApps alle Apps einzeln – für die Suche (findet auch Apps in Ordnern)
  */
 @Composable
 fun AppDrawer(
-    apps: List<LauncherApp>?,
+    entries: List<HomeEntry>?,
+    allApps: List<LauncherApp>,
     iconShape: IconShape,
-    onLaunch: (LauncherApp) -> Unit,
-    onAppInfo: (LauncherApp) -> Unit,
+    actions: LauncherActions,
+    drag: DragState,
+    onDrop: (DropResult) -> Unit,
     onClose: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val filtered = remember(apps, query) {
-        val all = apps.orEmpty()
-        if (query.isBlank()) all else all.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    val shown: List<HomeEntry> = remember(entries, allApps, query) {
+        if (query.isBlank()) {
+            entries.orEmpty()
+        } else {
+            allApps.filter { it.label.contains(query.trim(), ignoreCase = true) }.map { HomeEntry.App(it) }
+        }
     }
     val closeThresholdPx = with(LocalDensity.current) { 60.dp.toPx() }
 
@@ -105,7 +113,7 @@ fun AppDrawer(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            placeholder = { Text("Apps suchen") },
+            placeholder = { Text(stringResource(R.string.search_apps)) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             singleLine = true,
             shape = MaterialTheme.shapes.extraLarge,
@@ -116,10 +124,12 @@ fun AppDrawer(
                 unfocusedIndicatorColor = Color.Transparent,
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { filtered.firstOrNull()?.let(onLaunch) }),
+            keyboardActions = KeyboardActions(onGo = {
+                (shown.firstOrNull() as? HomeEntry.App)?.let { actions.launch(it.app) }
+            }),
         )
 
-        if (apps == null) {
+        if (entries == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
@@ -130,13 +140,19 @@ fun AppDrawer(
                 contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(filtered, key = { it.key }) { app ->
-                    AppGridItem(
-                        app = app,
-                        iconShape = iconShape,
-                        onClick = { onLaunch(app) },
-                        onLongClick = { onAppInfo(app) },
-                    )
+                items(
+                    shown,
+                    key = { entry ->
+                        when (entry) {
+                            is HomeEntry.App -> entry.app.key
+                            is HomeEntry.Folder -> entry.id
+                        }
+                    },
+                ) { entry ->
+                    when (entry) {
+                        is HomeEntry.App -> DrawerAppTile(entry.app, iconShape, actions, drag, onDrop)
+                        is HomeEntry.Folder -> DrawerFolderTile(entry, iconShape, actions, drag)
+                    }
                 }
             }
         }
@@ -144,29 +160,87 @@ fun AppDrawer(
 }
 
 @Composable
-private fun AppGridItem(
+private fun DrawerAppTile(
     app: LauncherApp,
     iconShape: IconShape,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    actions: LauncherActions,
+    drag: DragState,
+    onDrop: (DropResult) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.medium)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        AppIcon(app = app, size = 54.dp, shape = iconShape)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = app.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val targetId = DropTargets.app(DragSource.DRAWER, app.key)
+    val scale = hoverScale(drag, targetId)
+    val isBeingDragged = drag.app?.key == app.key && drag.source == DragSource.DRAWER
+    val longPressGuard = rememberLongPressGuard()
+
+    AppWithMenu(
+        actions = listOf(
+            AppMenuAction(stringResource(R.string.menu_add_home)) { actions.addToHome(app) },
+            AppMenuAction(stringResource(R.string.menu_move_to_folder)) { actions.chooseFolder(app, FolderScope.DRAWER) },
+            AppMenuAction(stringResource(R.string.menu_add_dock)) { actions.addToDock(app) },
+        ) + commonAppMenu(app, actions),
+    ) { menu ->
+        GridTile(
+            label = app.label,
+            onWallpaper = false,
+            // Nach langem Drücken öffnet Loslassen die App nicht – nur ein kurzer Tipp.
+            onClick = { if (!longPressGuard.consume()) actions.launch(app) },
+            onLongClick = null, // übernimmt draggableApp: gedrückt halten = Menü, ziehen = Ordner
+            modifier = Modifier
+                .dropTarget(targetId, drag)
+                .draggableApp(
+                    app = app,
+                    source = DragSource.DRAWER,
+                    drag = drag,
+                    guard = longPressGuard,
+                    onLongPress = menu.open,
+                    onDragStarted = menu.close,
+                    onDrop = onDrop,
+                )
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = if (isBeingDragged) 0.3f else 1f
+                },
+        ) {
+            AppIcon(app = app, size = 54.dp, shape = iconShape)
+        }
+    }
+}
+
+@Composable
+private fun DrawerFolderTile(
+    folder: HomeEntry.Folder,
+    iconShape: IconShape,
+    actions: LauncherActions,
+    drag: DragState,
+) {
+    val targetId = DropTargets.folder(DragSource.DRAWER, folder.id)
+    val scale = hoverScale(drag, targetId)
+
+    AppWithMenu(
+        actions = listOf(
+            AppMenuAction(stringResource(R.string.menu_rename_folder)) { actions.renameFolder(folder) },
+            AppMenuAction(stringResource(R.string.menu_dissolve_folder)) { actions.dissolveFolder(folder) },
+        ),
+    ) { menu ->
+        GridTile(
+            label = folder.name,
+            onWallpaper = false,
+            onClick = { actions.openFolder(folder) },
+            onLongClick = menu.open,
+            modifier = Modifier
+                .dropTarget(targetId, drag)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+        ) {
+            FolderIcon(
+                apps = folder.apps,
+                iconShape = iconShape,
+                size = 54.dp,
+                background = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+        }
     }
 }

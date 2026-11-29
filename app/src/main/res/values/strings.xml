@@ -1,3 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Englische Texte (Standard, falls die Sprache nicht Deutsch ist). Deutsch: values-de/strings.xml -->
 <resources>
-    <string name="app_name">MyAndroid</string>
+    <string name="app_name" translatable="false">MyAndroid</string>
+
+    <!-- Allgemein -->
+    <string name="back">Back</string>
+    <string name="active">Active</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Startseite -->
+    <string name="dashboard_tagline">Your phone, your design.</string>
+    <string name="module_themes">Themes</string>
+    <string name="module_themes_active">Active: %1$s</string>
+    <string name="module_launcher">Launcher</string>
+    <string name="module_launcher_desc">Your own home screen</string>
+    <string name="module_settings">Settings</string>
+    <string name="module_settings_desc">Language, light, dark and device info</string>
+    <string name="section_coming_soon">Coming soon</string>
+    <string name="module_animations">Animations</string>
+    <string name="module_animations_desc">Transitions and speed</string>
+    <string name="module_widgets">Widgets</string>
+    <string name="module_widgets_desc">Clocks, weather and calendar</string>
+    <string name="module_control_center">Control Center</string>
+    <string name="module_control_center_desc">Quick access in your own look</string>
+    <string name="phase_badge">Phase %1$d</string>
+
+    <!-- Einstellungen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_mode">Mode</string>
+    <string name="settings_mode_desc">Light, dark or as set on your phone</string>
+    <string name="mode_system">System</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_dark">Dark</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_desc">Language of MyAndroid</string>
+    <string name="language_system">System</string>
+    <string name="settings_section_device">About this device</string>
+    <string name="device_model">Model</string>
+    <string name="device_android">Android version</string>
+
+    <!-- Themes -->
+    <string name="themes_title">Themes</string>
+    <string name="themes_hint">Tap a design to use it right away.</string>
+    <string name="theme_wallpaper_name">Wallpaper</string>
+    <string name="theme_wallpaper_desc">Colors from your wallpaper</string>
+    <string name="theme_samsung_name">Samsung style</string>
+    <string name="theme_samsung_desc">Clear, round and bold – inspired by One UI</string>
+    <string name="theme_ios_name">iOS style</string>
+    <string name="theme_ios_desc">Calm and precise – inspired by iOS</string>
+    <string name="theme_glass_name">Glass</string>
+    <string name="theme_glass_desc">Futuristic, with a gradient and translucent cards</string>
+    <string name="theme_minimal_name">Minimal</string>
+    <string name="theme_minimal_desc">Black, white and elegant serifs</string>
+
+    <!-- Launcher einrichten -->
+    <string name="launcher_title">Launcher</string>
+    <string name="launcher_status_active">MyAndroid is your home screen ✓</string>
+    <string name="launcher_status_inactive">Samsung is your home screen</string>
+    <string name="launcher_status_active_desc">Press the home button to see it.</string>
+    <string name="launcher_status_inactive_desc">Try MyAndroid first – or make it your home screen right away.</string>
+    <string name="launcher_try">Try it (changes nothing)</string>
+    <string name="launcher_set_default">Use as home screen</string>
+    <string name="launcher_back_to_samsung">Back to Samsung (One UI Home)</string>
+    <string name="launcher_choose_in_settings">Choose home screen in Settings</string>
+    <string name="launcher_howto_title">How it works</string>
+    <string name="launcher_howto_swipe">• Swipe up: all apps with search</string>
+    <string name="launcher_howto_longpress_app">• Long-press an app: menu (home screen, folders, dock, app settings, uninstall)</string>
+    <string name="launcher_howto_longpress_home">• Long-press the home screen: open MyAndroid</string>
+    <string name="launcher_howto_back">• Samsung\'s home screen always stays installed. You can switch back any time with the button above or in Settings → Apps → Default apps → Home app.</string>
+
+    <!-- Launcher -->
+    <string name="clock_date_pattern">EEEE, MMMM d</string>
+    <string name="all_apps">All apps</string>
+    <string name="search_apps">Search apps</string>
+    <string name="menu_add_home">Add to home screen</string>
+    <string name="menu_remove_home">Remove from home screen</string>
+    <string name="menu_add_dock">Add to dock</string>
+    <string name="menu_remove_dock">Remove from dock</string>
+    <string name="menu_move_to_folder">Move to folder</string>
+    <string name="menu_remove_from_folder">Remove from folder</string>
+    <string name="menu_app_settings">App settings</string>
+    <string name="menu_uninstall">Uninstall</string>
+    <string name="menu_rename_folder">Rename</string>
+    <string name="menu_dissolve_folder">Ungroup folder</string>
+    <string name="folder_default_name">Folder</string>
+    <string name="folder_new">New folder</string>
+    <string name="folder_choose_title">Move to folder</string>
+    <string name="folder_name_title">Folder name</string>
+    <string name="folder_rename_title">Rename folder</string>
+    <string name="toast_home_full">Home screen is full (max. %1$d)</string>
+    <string name="toast_dock_full">Dock is full (max. %1$d apps)</string>
+    <string name="toast_no_space_home">No space left on the home screen</string>
+    <string name="toast_open_failed">Couldn\'t open the app</string>
+    <string name="toast_settings_failed">App settings not available</string>
+    <string name="toast_uninstall_failed">This app can\'t be uninstalled</string>
 </resources>

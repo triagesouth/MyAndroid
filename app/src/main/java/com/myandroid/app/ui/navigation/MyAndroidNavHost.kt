@@ -12,6 +12,7 @@ import com.myandroid.app.ui.dashboard.DashboardScreen
 import com.myandroid.app.ui.launchersetup.LauncherSetupScreen
 import com.myandroid.app.ui.settings.SettingsScreen
 import com.myandroid.app.ui.themes.ThemesScreen
+import com.myandroid.app.ui.themes.themeName
 import kotlinx.coroutines.launch
 
 /** Die Namen aller Bildschirme der App. */
@@ -37,7 +38,7 @@ fun MyAndroidNavHost(
     NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
         composable(Routes.DASHBOARD) {
             DashboardScreen(
-                activeThemeName = BuiltInThemes.byId(settings.activeThemeId).name,
+                activeThemeName = themeName(BuiltInThemes.byId(settings.activeThemeId)),
                 onOpenThemes = { navController.navigate(Routes.THEMES) },
                 onOpenLauncher = { navController.navigate(Routes.LAUNCHER) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },

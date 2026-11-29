@@ -21,9 +21,11 @@ android {
 
     buildTypes {
         release {
+            // Zum Testen auf deinem eigenen Handy mit dem Entwickler-Schlüssel signieren.
+            // (Für eine Veröffentlichung bräuchte man einen eigenen Schlüssel.)
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }

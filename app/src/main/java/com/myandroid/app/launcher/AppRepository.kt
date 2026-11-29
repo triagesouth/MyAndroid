@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -18,8 +19,10 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.provider.MediaStore
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.myandroid.app.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,11 +37,16 @@ data class LauncherApp(
     val label: String,
     val component: ComponentName,
     val user: UserHandle,
+    /** Feste Nummer des Benutzerprofils (normal oder Arbeitsprofil). */
+    val userSerial: Long,
     val icon: ImageBitmap,
     /** true = modernes Android-Symbol, das wir in jede Form zuschneiden dürfen. */
     val adaptiveIcon: Boolean,
+    /** Vorinstallierte System-Apps kann man nicht deinstallieren. */
+    val isSystemApp: Boolean,
 ) {
-    val key: String = component.flattenToString() + "#" + user.hashCode()
+    /** Eindeutiger Name dieser App – so speichern wir, wo sie liegt. */
+    val key: String = component.flattenToString() + "#" + userSerial
 }
 
 /** Alles, was der Startbildschirm anzeigt. */
@@ -82,6 +90,7 @@ class AppRepository(
         val iconSizePx = (context.resources.displayMetrics.density * 64).toInt()
         val density = context.resources.displayMetrics.densityDpi
         val apps = userManager.userProfiles.flatMap { user ->
+            val serial = userManager.getSerialNumberForUser(user)
             launcherApps.getActivityList(null, user).map { info ->
                 val drawable = if (user == android.os.Process.myUserHandle()) {
                     info.getIcon(density)
@@ -93,8 +102,10 @@ class AppRepository(
                     label = info.label.toString(),
                     component = info.componentName,
                     user = user,
+                    userSerial = serial,
                     icon = bitmap,
                     adaptiveIcon = adaptive,
+                    isSystemApp = (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                 )
             }
         }.sortedBy { it.label.lowercase() }
@@ -143,18 +154,37 @@ class AppRepository(
         try {
             launcherApps.startMainActivity(app.component, app.user, sourceBounds, null)
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, "App konnte nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+            toast(R.string.toast_open_failed)
         } catch (e: SecurityException) {
-            Toast.makeText(context, "App konnte nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+            toast(R.string.toast_open_failed)
         }
     }
 
-    /** Öffnet die App-Info (dort kann man die App z. B. deinstallieren). */
-    fun openAppInfo(app: LauncherApp) {
+    /** Öffnet die Android-Einstellungen dieser App (Berechtigungen, Speicher, …). */
+    fun openAppSettings(app: LauncherApp) {
         try {
             launcherApps.startAppDetailsActivity(app.component, app.user, null, null)
         } catch (e: Exception) {
-            Toast.makeText(context, "App-Info nicht verfügbar", Toast.LENGTH_SHORT).show()
+            toast(R.string.toast_settings_failed)
         }
+    }
+
+    /**
+     * Fragt Android, die App zu deinstallieren. Android zeigt dazu immer
+     * selbst einen Bestätigungsdialog – es wird also nichts ohne Nachfrage gelöscht.
+     */
+    fun uninstall(app: LauncherApp) {
+        val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null))
+            .putExtra(Intent.EXTRA_USER, app.user)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            toast(R.string.toast_uninstall_failed)
+        }
+    }
+
+    private fun toast(@StringRes text: Int) {
+        Toast.makeText(context, context.getString(text), Toast.LENGTH_SHORT).show()
     }
 }

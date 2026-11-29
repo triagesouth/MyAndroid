@@ -41,9 +41,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.myandroid.app.R
 import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.engine.theme.ThemeEngine
 import com.myandroid.app.engine.theme.ThemeSpec
@@ -63,10 +65,10 @@ fun ThemesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Themes") },
+                title = { Text(stringResource(R.string.themes_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -92,7 +94,7 @@ fun ThemesScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "Tippe auf ein Design, um es sofort zu verwenden.",
+                    text = stringResource(R.string.themes_hint),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -181,7 +183,7 @@ private fun ThemeCard(
                 ) {
                     Icon(
                         Icons.Rounded.Check,
-                        contentDescription = "Aktiv",
+                        contentDescription = stringResource(R.string.active),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(18.dp),
                     )
@@ -189,12 +191,12 @@ private fun ThemeCard(
             }
         }
         Text(
-            text = spec.name,
+            text = themeName(spec),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = 4.dp, top = 10.dp),
         )
         Text(
-            text = spec.description,
+            text = themeDescription(spec),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,

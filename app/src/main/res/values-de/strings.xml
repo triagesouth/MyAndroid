@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deutsche Texte. Englisch: values/strings.xml -->
+<resources>
+    <!-- Allgemein -->
+    <string name="back">Zurück</string>
+    <string name="active">Aktiv</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+
+    <!-- Startseite -->
+    <string name="dashboard_tagline">Dein Handy, dein Design.</string>
+    <string name="module_themes">Themes</string>
+    <string name="module_themes_active">Aktiv: %1$s</string>
+    <string name="module_launcher">Launcher</string>
+    <string name="module_launcher_desc">Dein eigener Startbildschirm</string>
+    <string name="module_settings">Einstellungen</string>
+    <string name="module_settings_desc">Sprache, hell, dunkel und Geräteinfos</string>
+    <string name="section_coming_soon">Kommt bald</string>
+    <string name="module_animations">Animationen</string>
+    <string name="module_animations_desc">Übergänge und Geschwindigkeit</string>
+    <string name="module_widgets">Widgets</string>
+    <string name="module_widgets_desc">Uhren, Wetter und Kalender</string>
+    <string name="module_control_center">Control Center</string>
+    <string name="module_control_center_desc">Schnellzugriff im eigenen Look</string>
+    <string name="phase_badge">Phase %1$d</string>
+
+    <!-- Einstellungen -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_section_appearance">Erscheinungsbild</string>
+    <string name="settings_mode">Modus</string>
+    <string name="settings_mode_desc">Hell, dunkel oder wie am Handy eingestellt</string>
+    <string name="mode_system">System</string>
+    <string name="mode_light">Hell</string>
+    <string name="mode_dark">Dunkel</string>
+    <string name="settings_section_language">Sprache</string>
+    <string name="settings_language_desc">Sprache von MyAndroid</string>
+    <string name="language_system">System</string>
+    <string name="settings_section_device">Über dieses Gerät</string>
+    <string name="device_model">Modell</string>
+    <string name="device_android">Android-Version</string>
+
+    <!-- Themes -->
+    <string name="themes_title">Themes</string>
+    <string name="themes_hint">Tippe auf ein Design, um es sofort zu verwenden.</string>
+    <string name="theme_wallpaper_name">Wallpaper</string>
+    <string name="theme_wallpaper_desc">Farben aus deinem Hintergrundbild</string>
+    <string name="theme_samsung_name">Samsung-Stil</string>
+    <string name="theme_samsung_desc">Klar, rund und kräftig – inspiriert von One UI</string>
+    <string name="theme_ios_name">iOS-Stil</string>
+    <string name="theme_ios_desc">Ruhig und präzise – inspiriert von iOS</string>
+    <string name="theme_glass_name">Glas</string>
+    <string name="theme_glass_desc">Futuristisch, mit Farbverlauf und durchscheinenden Karten</string>
+    <string name="theme_minimal_name">Minimal</string>
+    <string name="theme_minimal_desc">Schwarz, Weiß und elegante Serifen</string>
+
+    <!-- Launcher einrichten -->
+    <string name="launcher_title">Launcher</string>
+    <string name="launcher_status_active">MyAndroid ist dein Startbildschirm ✓</string>
+    <string name="launcher_status_inactive">Samsung ist dein Startbildschirm</string>
+    <string name="launcher_status_active_desc">Drück die Home-Taste, um ihn zu sehen.</string>
+    <string name="launcher_status_inactive_desc">Probier MyAndroid zuerst aus – oder mach es direkt zum Startbildschirm.</string>
+    <string name="launcher_try">Ausprobieren (ändert nichts)</string>
+    <string name="launcher_set_default">Als Startbildschirm verwenden</string>
+    <string name="launcher_back_to_samsung">Zurück zu Samsung (One UI Home)</string>
+    <string name="launcher_choose_in_settings">Startbildschirm in Einstellungen wählen</string>
+    <string name="launcher_howto_title">So funktioniert\'s</string>
+    <string name="launcher_howto_swipe">• Nach oben wischen: alle Apps mit Suche</string>
+    <string name="launcher_howto_longpress_app">• App lange drücken: Menü (Startbildschirm, Ordner, Dock, App-Einstellungen, Deinstallieren)</string>
+    <string name="launcher_howto_longpress_home">• Startbildschirm lange drücken: MyAndroid öffnen</string>
+    <string name="launcher_howto_back">• Samsungs Startbildschirm bleibt immer installiert. Zurück geht\'s jederzeit über den Knopf oben oder Einstellungen → Apps → Standard-Apps → Startbildschirm.</string>
+
+    <!-- Launcher -->
+    <string name="clock_date_pattern">EEEE, d. MMMM</string>
+    <string name="all_apps">Alle Apps</string>
+    <string name="search_apps">Apps suchen</string>
+    <string name="menu_add_home">Zum Startbildschirm</string>
+    <string name="menu_remove_home">Vom Startbildschirm entfernen</string>
+    <string name="menu_add_dock">Zum Dock hinzufügen</string>
+    <string name="menu_remove_dock">Aus Dock entfernen</string>
+    <string name="menu_move_to_folder">In Ordner verschieben</string>
+    <string name="menu_remove_from_folder">Aus Ordner entfernen</string>
+    <string name="menu_app_settings">App-Einstellungen</string>
+    <string name="menu_uninstall">Deinstallieren</string>
+    <string name="menu_rename_folder">Umbenennen</string>
+    <string name="menu_dissolve_folder">Ordner auflösen</string>
+    <string name="folder_default_name">Ordner</string>
+    <string name="folder_new">Neuer Ordner</string>
+    <string name="folder_choose_title">In Ordner verschieben</string>
+    <string name="folder_name_title">Ordnername</string>
+    <string name="folder_rename_title">Ordner umbenennen</string>
+    <string name="toast_home_full">Startbildschirm ist voll (max. %1$d)</string>
+    <string name="toast_dock_full">Dock ist voll (max. %1$d Apps)</string>
+    <string name="toast_no_space_home">Kein Platz mehr auf dem Startbildschirm</string>
+    <string name="toast_open_failed">App konnte nicht geöffnet werden</string>
+    <string name="toast_settings_failed">App-Einstellungen nicht verfügbar</string>
+    <string name="toast_uninstall_failed">Diese App kann nicht deinstalliert werden</string>
+</resources>

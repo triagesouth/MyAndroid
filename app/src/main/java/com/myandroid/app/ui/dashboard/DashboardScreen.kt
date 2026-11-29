@@ -1,5 +1,6 @@
 package com.myandroid.app.ui.dashboard
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,19 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
@@ -39,8 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.myandroid.app.R
 import com.myandroid.app.ui.theme.themedBackground
 
 /** Ein Baustein (Modul) von MyAndroid, wie er auf der Startseite erscheint. */
@@ -52,10 +55,13 @@ private data class ModuleEntry(
     val comingInPhase: Int?,
 )
 
-private val modules = listOf(
-    ModuleEntry("Animationen", "Übergänge und Geschwindigkeit", Icons.Rounded.PlayArrow, 5),
-    ModuleEntry("Widgets", "Uhren, Wetter und Kalender", Icons.Rounded.DateRange, 6),
-    ModuleEntry("Control Center", "Schnellzugriff im eigenen Look", Icons.AutoMirrored.Rounded.List, 6),
+/** Bausteine, die noch kommen (Name, Beschreibung, Symbol, Phase). */
+private data class ComingModule(@param:StringRes val title: Int, @param:StringRes val description: Int, val icon: ImageVector, val phase: Int)
+
+private val comingModules = listOf(
+    ComingModule(R.string.module_animations, R.string.module_animations_desc, Icons.Rounded.PlayArrow, 5),
+    ComingModule(R.string.module_widgets, R.string.module_widgets_desc, Icons.Rounded.DateRange, 6),
+    ComingModule(R.string.module_control_center, R.string.module_control_center_desc, Icons.AutoMirrored.Rounded.List, 6),
 )
 
 /** Die Startseite von MyAndroid. */
@@ -78,13 +84,13 @@ fun DashboardScreen(
         item {
             Column(modifier = Modifier.padding(start = 4.dp, bottom = 20.dp)) {
                 Text(
-                    text = "MyAndroid",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Dein Handy, dein Design.",
+                    text = stringResource(R.string.dashboard_tagline),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -93,7 +99,12 @@ fun DashboardScreen(
 
         item {
             ModuleCard(
-                entry = ModuleEntry("Themes", "Aktiv: $activeThemeName", Icons.Rounded.Star, null),
+                entry = ModuleEntry(
+                    stringResource(R.string.module_themes),
+                    stringResource(R.string.module_themes_active, activeThemeName),
+                    Icons.Rounded.Star,
+                    null,
+                ),
                 onClick = onOpenThemes,
                 highlighted = true,
             )
@@ -101,21 +112,41 @@ fun DashboardScreen(
 
         item {
             ModuleCard(
-                entry = ModuleEntry("Launcher", "Dein eigener Startbildschirm", Icons.Rounded.Home, null),
+                entry = ModuleEntry(
+                    stringResource(R.string.module_launcher),
+                    stringResource(R.string.module_launcher_desc),
+                    Icons.Rounded.Home,
+                    null,
+                ),
                 onClick = onOpenLauncher,
             )
         }
 
         item {
             ModuleCard(
-                entry = ModuleEntry("Einstellungen", "Hell, dunkel und Geräteinfos", Icons.Rounded.Settings, null),
+                entry = ModuleEntry(
+                    stringResource(R.string.module_settings),
+                    stringResource(R.string.module_settings_desc),
+                    Icons.Rounded.Settings,
+                    null,
+                ),
                 onClick = onOpenSettings,
             )
         }
 
-        item { SectionLabel("Kommt bald") }
+        item { SectionLabel(stringResource(R.string.section_coming_soon)) }
 
-        items(modules) { entry -> ModuleCard(entry = entry, onClick = null) }
+        items(comingModules) { module ->
+            ModuleCard(
+                entry = ModuleEntry(
+                    stringResource(module.title),
+                    stringResource(module.description),
+                    module.icon,
+                    module.phase,
+                ),
+                onClick = null,
+            )
+        }
     }
 }
 
@@ -198,7 +229,7 @@ private fun ModuleCardContent(entry: ModuleEntry, highlighted: Boolean, clickabl
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
                 Text(
-                    text = "Phase ${entry.comingInPhase}",
+                    text = stringResource(R.string.phase_badge, entry.comingInPhase),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )

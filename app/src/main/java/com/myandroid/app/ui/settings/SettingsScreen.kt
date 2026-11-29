@@ -1,6 +1,9 @@
 package com.myandroid.app.ui.settings
 
+import android.app.LocaleManager
 import android.os.Build
+import android.os.LocaleList
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,17 +29,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.ThemeMode
 import com.myandroid.app.ui.theme.themedBackground
 
 private val themeModeLabels = listOf(
-    ThemeMode.SYSTEM to "System",
-    ThemeMode.LIGHT to "Hell",
-    ThemeMode.DARK to "Dunkel",
+    ThemeMode.SYSTEM to R.string.mode_system,
+    ThemeMode.LIGHT to R.string.mode_light,
+    ThemeMode.DARK to R.string.mode_dark,
 )
 
 /** Der Einstellungen-Bildschirm. Jede Änderung wird sofort gespeichert. */
@@ -50,10 +57,10 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Einstellungen") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -73,12 +80,12 @@ fun SettingsScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SectionLabel("Erscheinungsbild")
+            SectionLabel(stringResource(R.string.settings_section_appearance))
             SettingsCard {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Modus", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.settings_mode), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Hell, dunkel oder wie am Handy eingestellt",
+                        stringResource(R.string.settings_mode_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp),
@@ -90,17 +97,22 @@ fun SettingsScreen(
                                 onClick = { onThemeModeChange(mode) },
                                 shape = SegmentedButtonDefaults.itemShape(index, themeModeLabels.size),
                             ) {
-                                Text(label)
+                                Text(stringResource(label))
                             }
                         }
                     }
                 }
             }
 
-            SectionLabel("Über dieses Gerät")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                SectionLabel(stringResource(R.string.settings_section_language))
+                SettingsCard { LanguagePicker() }
+            }
+
+            SectionLabel(stringResource(R.string.settings_section_device))
             SettingsCard {
-                InfoRow("Modell", Build.MODEL)
-                InfoRow("Android-Version", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                InfoRow(stringResource(R.string.device_model), Build.MODEL)
+                InfoRow(stringResource(R.string.device_android), "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             }
         }
     }
@@ -136,4 +148,49 @@ private fun InfoRow(label: String, value: String) {
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
+}
+
+/**
+ * Sprache nur für MyAndroid (Android 13+). Android speichert die Wahl selbst
+ * und lädt die App danach automatisch in der neuen Sprache neu.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LanguagePicker() {
+    val context = LocalContext.current
+    val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
+    // "" = wie das Handy, sonst z. B. "de" oder "en"
+    val current = remember { localeManager.applicationLocales.toLanguageTags() }
+    val options = listOf(
+        "" to stringResource(R.string.language_system),
+        "de" to "Deutsch",
+        "en" to "English",
+    )
+
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+            stringResource(R.string.settings_language_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, (tag, label) ->
+                val selected = if (tag.isEmpty()) current.isEmpty() else current.startsWith(tag)
+                SegmentedButton(
+                    selected = selected,
+                    onClick = {
+                        localeManager.applicationLocales = if (tag.isEmpty()) {
+                            LocaleList.getEmptyLocaleList()
+                        } else {
+                            LocaleList.forLanguageTags(tag)
+                        }
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                ) {
+                    Text(label)
+                }
+            }
+        }
+    }
 }

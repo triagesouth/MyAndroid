@@ -36,7 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.myandroid.app.R
 import com.myandroid.app.launcher.LauncherActivity
 import com.myandroid.app.ui.theme.themedBackground
 
@@ -64,10 +66,10 @@ fun LauncherSetupScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Launcher") },
+                title = { Text(stringResource(R.string.launcher_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -100,15 +102,13 @@ fun LauncherSetupScreen(onBack: () -> Unit) {
             ) {
                 Column(Modifier.padding(20.dp)) {
                     Text(
-                        text = if (isHome) "MyAndroid ist dein Startbildschirm ✓" else "Samsung ist dein Startbildschirm",
+                        text = stringResource(if (isHome) R.string.launcher_status_active else R.string.launcher_status_inactive),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        text = if (isHome) {
-                            "Drück die Home-Taste, um ihn zu sehen."
-                        } else {
-                            "Probier MyAndroid zuerst aus – oder mach es direkt zum Startbildschirm."
-                        },
+                        text = stringResource(
+                            if (isHome) R.string.launcher_status_active_desc else R.string.launcher_status_inactive_desc,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -118,7 +118,7 @@ fun LauncherSetupScreen(onBack: () -> Unit) {
             FilledTonalButton(
                 onClick = { context.startActivity(Intent(context, LauncherActivity::class.java)) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Ausprobieren (ändert nichts)") }
+            ) { Text(stringResource(R.string.launcher_try)) }
 
             if (!isHome) {
                 Button(
@@ -127,13 +127,15 @@ fun LauncherSetupScreen(onBack: () -> Unit) {
                         systemScreen.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Als Startbildschirm verwenden") }
+                ) { Text(stringResource(R.string.launcher_set_default)) }
             }
 
             OutlinedButton(
                 onClick = { systemScreen.launch(Intent(Settings.ACTION_HOME_SETTINGS)) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (isHome) "Zurück zu Samsung (One UI Home)" else "Startbildschirm in Einstellungen wählen") }
+            ) {
+                Text(stringResource(if (isHome) R.string.launcher_back_to_samsung else R.string.launcher_choose_in_settings))
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -141,13 +143,12 @@ fun LauncherSetupScreen(onBack: () -> Unit) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("So funktioniert's", style = MaterialTheme.typography.titleMedium)
-                    Text("• Nach oben wischen: alle Apps mit Suche", style = MaterialTheme.typography.bodyMedium)
-                    Text("• App lange drücken: App-Info (z. B. deinstallieren)", style = MaterialTheme.typography.bodyMedium)
-                    Text("• Startbildschirm lange drücken: MyAndroid öffnen", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.launcher_howto_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.launcher_howto_swipe), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.launcher_howto_longpress_app), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.launcher_howto_longpress_home), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "• Samsungs Startbildschirm bleibt immer installiert. Zurück geht's jederzeit über den Knopf oben " +
-                            "oder Einstellungen → Apps → Standard-Apps → Startbildschirm.",
+                        stringResource(R.string.launcher_howto_back),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

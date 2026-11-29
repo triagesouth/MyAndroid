@@ -3,6 +3,7 @@ package com.myandroid.app
 import android.app.Application
 import com.myandroid.app.data.settings.SettingsRepository
 import com.myandroid.app.launcher.AppRepository
+import com.myandroid.app.launcher.LauncherLayoutRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,4 +20,6 @@ class MyAndroidApplication : Application() {
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(this) }
 
     val appRepository: AppRepository by lazy { AppRepository(this, applicationScope) }
+
+    val launcherLayoutRepository: LauncherLayoutRepository by lazy { LauncherLayoutRepository(this) }
 }
