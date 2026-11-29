@@ -1,64 +1,154 @@
 package com.myandroid.app.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.myandroid.app.MyAndroidApplication
+import com.myandroid.app.R
 import com.myandroid.app.data.settings.AppSettings
-import com.myandroid.app.data.settings.SettingsRepository
-import com.myandroid.app.engine.theme.BuiltInThemes
+import com.myandroid.app.data.themes.resolveTheme
+import com.myandroid.app.engine.theme.ThemeFactory
+import com.myandroid.app.engine.theme.ThemeSpec
+import com.myandroid.app.ui.animations.AnimationsScreen
 import com.myandroid.app.ui.dashboard.DashboardScreen
 import com.myandroid.app.ui.launchersetup.LauncherSetupScreen
 import com.myandroid.app.ui.settings.SettingsScreen
+import com.myandroid.app.ui.theme.themedTween
+import com.myandroid.app.ui.themes.ThemeEditorScreen
 import com.myandroid.app.ui.themes.ThemesScreen
 import com.myandroid.app.ui.themes.themeName
+import com.myandroid.app.ui.widgets.ControlCenterInfoScreen
+import com.myandroid.app.ui.widgets.WidgetsScreen
 import kotlinx.coroutines.launch
 
 /** Die Namen aller Bildschirme der App. */
 object Routes {
     const val DASHBOARD = "dashboard"
     const val THEMES = "themes"
+    const val THEME_EDIT = "theme_edit/{id}?copy={copy}"
     const val LAUNCHER = "launcher"
+    const val ANIMATIONS = "animations"
+    const val WIDGETS = "widgets"
+    const val CONTROL_CENTER = "control_center"
     const val SETTINGS = "settings"
+
+    fun themeEdit(id: String, asCopy: Boolean) = "theme_edit/$id?copy=$asCopy"
 }
 
 /**
  * Der "Wegweiser" der App: welcher Bildschirm gerade zu sehen ist
- * und wie man von einem zum anderen kommt.
+ * und wie man von einem zum anderen kommt (mit sanftem Übergang).
  */
 @Composable
 fun MyAndroidNavHost(
     settings: AppSettings,
-    settingsRepository: SettingsRepository,
+    customThemes: List<ThemeSpec>,
+    app: MyAndroidApplication,
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val settingsRepo = app.settingsRepository
+    val back: () -> Unit = { navController.popBackStack() }
 
-    NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
+    // Übergänge: neue Seite gleitet von rechts herein (Tempo aus den Animations-Einstellungen).
+    val enterSpec = themedTween<IntOffset>(320)
+    val exitSpec = themedTween<IntOffset>(260)
+    val fadeSpec = themedTween<Float>(260)
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.DASHBOARD,
+        enterTransition = { slideInHorizontally(enterSpec) { it / 4 } + fadeIn(fadeSpec) },
+        exitTransition = { fadeOut(fadeSpec) },
+        popEnterTransition = { fadeIn(fadeSpec) },
+        popExitTransition = { slideOutHorizontally(exitSpec) { it / 4 } + fadeOut(fadeSpec) },
+    ) {
         composable(Routes.DASHBOARD) {
             DashboardScreen(
-                activeThemeName = themeName(BuiltInThemes.byId(settings.activeThemeId)),
-                onOpenThemes = { navController.navigate(Routes.THEMES) },
-                onOpenLauncher = { navController.navigate(Routes.LAUNCHER) },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                activeThemeName = themeName(resolveTheme(settings.activeThemeId, customThemes)),
+                onOpen = { route -> navController.navigate(route) },
             )
         }
         composable(Routes.THEMES) {
             ThemesScreen(
                 activeThemeId = settings.activeThemeId,
-                onSelectTheme = { id -> scope.launch { settingsRepository.setActiveTheme(id) } },
-                onBack = { navController.popBackStack() },
+                customThemes = customThemes,
+                themeRepository = app.themeRepository,
+                onSelectTheme = { id -> scope.launch { settingsRepo.setActiveTheme(id) } },
+                onEdit = { id, asCopy -> navController.navigate(Routes.themeEdit(id, asCopy)) },
+                onBack = back,
+            )
+        }
+        composable(
+            Routes.THEME_EDIT,
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType },
+                navArgument("copy") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+            ),
+        ) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val asCopy = entry.arguments?.getBoolean("copy") ?: false
+            val base = resolveTheme(id, customThemes)
+            val copyName = context.getString(R.string.theme_copy_suffix, themeName(base))
+            // Eingebaute Themes werden NIE verändert: man bearbeitet immer eine Kopie mit neuer ID.
+            val initial = remember(id, asCopy) {
+                if (asCopy || customThemes.none { it.id == id }) ThemeFactory.copyOf(base, copyName, context) else base
+            }
+            ThemeEditorScreen(
+                initial = initial,
+                onSave = { spec ->
+                    scope.launch {
+                        app.themeRepository.save(spec)
+                        settingsRepo.setActiveTheme(spec.id)
+                    }
+                    back()
+                },
+                onBack = back,
             )
         }
         composable(Routes.LAUNCHER) {
-            LauncherSetupScreen(onBack = { navController.popBackStack() })
+            LauncherSetupScreen(onBack = back)
+        }
+        composable(Routes.ANIMATIONS) {
+            AnimationsScreen(
+                settings = settings,
+                onScaleChange = { scope.launch { settingsRepo.setAnimationScale(it) } },
+                onOpenAnimationChange = { scope.launch { settingsRepo.setAppOpenAnimation(it) } },
+                onBack = back,
+            )
+        }
+        composable(Routes.WIDGETS) {
+            WidgetsScreen(
+                settings = settings,
+                onCalendarChange = { scope.launch { settingsRepo.setCalendarWidget(it) } },
+                onWeatherChange = { scope.launch { settingsRepo.setWeatherWidget(it) } },
+                onBack = back,
+            )
+        }
+        composable(Routes.CONTROL_CENTER) {
+            ControlCenterInfoScreen(onBack = back)
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 settings = settings,
-                onThemeModeChange = { mode -> scope.launch { settingsRepository.setThemeMode(mode) } },
-                onBack = { navController.popBackStack() },
+                onThemeModeChange = { mode -> scope.launch { settingsRepo.setThemeMode(mode) } },
+                backupManager = app.backupManager,
+                onBack = back,
             )
         }
     }

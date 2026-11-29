@@ -1,5 +1,6 @@
 package com.myandroid.app.launcher
 
+import android.app.ActivityOptions
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -19,6 +20,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -35,23 +38,29 @@ import androidx.lifecycle.lifecycleScope
 import com.myandroid.app.MainActivity
 import com.myandroid.app.MyAndroidApplication
 import com.myandroid.app.R
+import com.myandroid.app.data.settings.AppOpenAnimation
 import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.ThemeMode
-import com.myandroid.app.engine.theme.BuiltInThemes
+import com.myandroid.app.data.themes.resolveTheme
+import com.myandroid.app.launcher.controlcenter.ControlCenter
+import com.myandroid.app.launcher.controlcenter.SystemControls
 import com.myandroid.app.launcher.ui.AppDrawer
 import com.myandroid.app.launcher.ui.AppIcon
 import com.myandroid.app.launcher.ui.DragSource
 import com.myandroid.app.launcher.ui.DragState
 import com.myandroid.app.launcher.ui.DropResult
 import com.myandroid.app.launcher.ui.DropTargets
+import com.myandroid.app.launcher.ui.DropZone
 import com.myandroid.app.launcher.ui.FolderNameDialog
 import com.myandroid.app.launcher.ui.FolderOverlay
 import com.myandroid.app.launcher.ui.FolderPickerDialog
 import com.myandroid.app.launcher.ui.FolderScope
 import com.myandroid.app.launcher.ui.HomeEntry
 import com.myandroid.app.launcher.ui.HomeScreen
+import com.myandroid.app.launcher.ui.HomeWidgets
 import com.myandroid.app.launcher.ui.LauncherActions
 import com.myandroid.app.ui.theme.MyAndroidTheme
+import com.myandroid.app.ui.theme.themedTween
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -78,6 +87,10 @@ class LauncherActivity : ComponentActivity() {
     private var openFolderId by mutableStateOf<String?>(null)
     private var folderPicker by mutableStateOf<FolderPicker?>(null)
     private var nameDialog by mutableStateOf<NameDialog?>(null)
+    private var controlCenterOpen by mutableStateOf(false)
+
+    /** Taschenlampe, Helligkeit, Lautstärke … für das Control Center. */
+    private val systemControls by lazy { SystemControls(this) }
 
     /** Was gerade mit dem Finger gezogen wird. */
     private val drag = DragState()
@@ -93,6 +106,7 @@ class LauncherActivity : ComponentActivity() {
             val settings: AppSettings? by myApp.settingsRepository.settings.collectAsState(initial = null)
             val layout: LauncherLayout? by layoutRepo.layout.collectAsState(initial = null)
             val data by myApp.appRepository.data.collectAsState()
+            val customThemes by myApp.themeRepository.customThemes.collectAsState(initial = emptyList())
             val current = settings ?: return@setContent
 
             val darkTheme = when (current.themeMode) {
@@ -100,7 +114,7 @@ class LauncherActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            val spec = BuiltInThemes.byId(current.activeThemeId)
+            val spec = resolveTheme(current.activeThemeId, customThemes)
 
             // Gespeicherte App-Namen in echte Apps übersetzen. Gelöschte Apps fallen einfach weg.
             val apps = data?.apps.orEmpty()
@@ -148,8 +162,8 @@ class LauncherActivity : ComponentActivity() {
             }
 
             val actions = LauncherActions(
-                launch = { app ->
-                    myApp.appRepository.launch(app)
+                launch = { app, bounds ->
+                    launchApp(app, bounds, current)
                     drawerOpen = false
                     openFolderId = null
                 },
@@ -194,7 +208,7 @@ class LauncherActivity : ComponentActivity() {
 
             val onDrop: (DropResult) -> Unit = { result -> handleDrop(result, dockKeys, defaultFolderName) }
 
-            MyAndroidTheme(spec = spec, darkTheme = darkTheme) {
+            MyAndroidTheme(spec = spec, darkTheme = darkTheme, animationScale = current.animationScale) {
                 Box(Modifier.fillMaxSize()) {
                     HomeScreen(
                         entries = homeEntries,
@@ -203,12 +217,32 @@ class LauncherActivity : ComponentActivity() {
                         actions = actions,
                         drag = drag,
                         onDrop = onDrop,
+                        onOpenControlCenter = { controlCenterOpen = true },
+                        widgets = {
+                            HomeWidgets(
+                                showCalendar = current.calendarWidget,
+                                showWeather = current.weatherWidget,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            )
+                        },
                     )
 
                     AnimatedVisibility(
+                        visible = controlCenterOpen,
+                        enter = slideInVertically(themedTween(300)) { -it / 3 } + fadeIn(themedTween(300)),
+                        exit = slideOutVertically(themedTween(220)) { -it / 3 } + fadeOut(themedTween(220)),
+                    ) {
+                        ControlCenter(
+                            controls = systemControls,
+                            onOpenMyAndroid = { openMyAndroid() },
+                            onClose = { controlCenterOpen = false },
+                        )
+                    }
+
+                    AnimatedVisibility(
                         visible = drawerOpen,
-                        enter = slideInVertically { it / 8 } + fadeIn(),
-                        exit = slideOutVertically { it / 8 } + fadeOut(),
+                        enter = slideInVertically(themedTween(320)) { it / 8 } + fadeIn(themedTween(320)),
+                        exit = slideOutVertically(themedTween(250)) { it / 8 } + fadeOut(themedTween(250)),
                     ) {
                         AppDrawer(
                             entries = drawerEntries,
@@ -224,8 +258,8 @@ class LauncherActivity : ComponentActivity() {
                     val openFolder = (homeFolders + drawerFolders).firstOrNull { it.id == openFolderId }
                     AnimatedVisibility(
                         visible = openFolder != null,
-                        enter = fadeIn() + scaleIn(initialScale = 0.92f),
-                        exit = fadeOut() + scaleOut(targetScale = 0.92f),
+                        enter = fadeIn(themedTween(250)) + scaleIn(themedTween(250), initialScale = 0.92f),
+                        exit = fadeOut(themedTween(200)) + scaleOut(themedTween(200), targetScale = 0.92f),
                     ) {
                         // Beim Schließen merken wir uns den Ordner, damit die Animation ihn noch zeigen kann.
                         val shown = remember { openFolder }
@@ -331,11 +365,19 @@ class LauncherActivity : ComponentActivity() {
      * - auf einem Ordner → hinein
      * - auf dem Dock (nur Startbildschirm) → ins Dock
      * - ins Freie → bleibt, wo sie war
+     * - am linken/rechten Rand einer App (Startbildschirm) → davor/dahinter einsortieren
      */
     private fun handleDrop(result: DropResult, dockKeys: List<String>, defaultFolderName: String) {
         val app = result.app
         val target = result.targetId?.removePrefix(result.source.prefix) ?: return
         val scope = if (result.source == DragSource.HOME) FolderScope.HOME else FolderScope.DRAWER
+
+        // Am Rand losgelassen (nur Startbildschirm): umsortieren statt Ordner.
+        if (scope == FolderScope.HOME && result.zone != DropZone.CENTER && result.targetId != DropTargets.DOCK) {
+            val targetRef = target.removePrefix("app:").removePrefix("folder:")
+            lifecycleScope.launch { layoutRepo.moveHomeApp(app.key, targetRef, after = result.zone == DropZone.AFTER) }
+            return
+        }
 
         when {
             result.targetId == DropTargets.DOCK -> addToDock(app, dockKeys)
@@ -355,6 +397,28 @@ class LauncherActivity : ComponentActivity() {
                 if (folderId != null) nameDialog = NameDialog.NameNewFolder(folderId, scope, defaultFolderName)
             }
         }
+    }
+
+    /**
+     * Öffnet eine App mit der eingestellten Animation:
+     * aus dem Symbol herauswachsen, vom Symbol aus aufdecken – oder Samsungs Standard.
+     */
+    private fun launchApp(app: LauncherApp, bounds: Rect?, settings: AppSettings) {
+        val sourceRect = bounds?.let {
+            android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt())
+        }
+        val view = window.decorView
+        val options = when {
+            sourceRect == null || settings.animationScale == 0f -> null
+            settings.appOpenAnimation == AppOpenAnimation.SCALE -> ActivityOptions.makeScaleUpAnimation(
+                view, sourceRect.left, sourceRect.top, sourceRect.width(), sourceRect.height(),
+            )
+            settings.appOpenAnimation == AppOpenAnimation.REVEAL -> ActivityOptions.makeClipRevealAnimation(
+                view, sourceRect.left, sourceRect.top, sourceRect.width(), sourceRect.height(),
+            )
+            else -> null
+        }
+        myApp.appRepository.launch(app, sourceRect, options?.toBundle())
     }
 
     private fun renameFolder(folderId: String, scope: FolderScope, name: String) {
@@ -409,6 +473,7 @@ class LauncherActivity : ComponentActivity() {
         openFolderId = null
         folderPicker = null
         nameDialog = null
+        controlCenterOpen = false
         drag.cancel()
     }
 

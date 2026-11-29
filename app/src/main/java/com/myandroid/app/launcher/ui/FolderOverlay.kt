@@ -90,6 +90,7 @@ fun FolderOverlay(
             folder.apps.chunked(FOLDER_COLUMNS).forEach { row ->
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     row.forEach { app ->
+                        val bounds = rememberBounds()
                         AppWithMenu(
                             actions = listOf(
                                 AppMenuAction(stringResource(R.string.menu_remove_from_folder)) {
@@ -110,7 +111,8 @@ fun FolderOverlay(
                             GridTile(
                                 label = app.label,
                                 onWallpaper = false,
-                                onClick = { actions.launch(app) },
+                                onClick = { actions.launch(app, bounds.bounds) },
+                                bounds = bounds,
                                 onLongClick = menu.open,
                             ) {
                                 AppIcon(app = app, size = 54.dp, shape = iconShape)

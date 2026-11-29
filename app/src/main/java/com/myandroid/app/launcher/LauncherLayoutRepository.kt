@@ -12,6 +12,7 @@ import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
@@ -152,6 +153,22 @@ class LauncherLayoutRepository(context: Context) {
             }
         }
         return added
+    }
+
+    /**
+     * Sortiert eine App auf dem Startbildschirm um: vor oder hinter ein anderes Element.
+     * @param targetRef Schlüssel der Ziel-App oder ID des Ziel-Ordners
+     */
+    suspend fun moveHomeApp(key: String, targetRef: String, after: Boolean) {
+        updateHome { home ->
+            val moving = home.firstOrNull { it is HomeItem.App && it.key == key } ?: return@updateHome home
+            val rest = home - moving
+            val targetIndex = rest.indexOfFirst {
+                (it is HomeItem.App && it.key == targetRef) || (it is HomeItem.Folder && it.id == targetRef)
+            }
+            if (targetIndex < 0) return@updateHome home
+            rest.toMutableList().apply { add(if (after) targetIndex + 1 else targetIndex, moving) }
+        }
     }
 
     suspend fun removeFromHome(key: String) {
@@ -321,6 +338,30 @@ class LauncherLayoutRepository(context: Context) {
     /** Löst den Ordner auf: Seine Apps stehen danach wieder einzeln in der App-Liste. */
     suspend fun drawerDissolveFolder(folderId: String) {
         updateDrawerFolders { folders -> folders.filterNot { it.id == folderId } }
+    }
+
+    // ---------- Sicherung ----------
+
+    /** Startbildschirm, Dock und App-Listen-Ordner als JSON (für die Sicherung). */
+    suspend fun exportJson(): JSONObject {
+        val prefs = dataStore.data.first()
+        return JSONObject()
+            .put("home", prefs[Keys.HOME] ?: JSONObject.NULL)
+            .put("homeV1", prefs[Keys.HOME_V1] ?: JSONObject.NULL)
+            .put("dock", prefs[Keys.DOCK] ?: JSONObject.NULL)
+            .put("drawerFolders", prefs[Keys.DRAWER_FOLDERS] ?: JSONObject.NULL)
+    }
+
+    /** Ersetzt die Anordnung durch die aus einer Sicherung. */
+    suspend fun importJson(json: JSONObject) {
+        dataStore.edit { prefs ->
+            prefs.clear()
+            json.optString("home").takeIf { json.has("home") && !json.isNull("home") }?.let { prefs[Keys.HOME] = it }
+            json.optString("homeV1").takeIf { json.has("homeV1") && !json.isNull("homeV1") }?.let { prefs[Keys.HOME_V1] = it }
+            json.optString("dock").takeIf { json.has("dock") && !json.isNull("dock") }?.let { prefs[Keys.DOCK] = it }
+            json.optString("drawerFolders").takeIf { json.has("drawerFolders") && !json.isNull("drawerFolders") }
+                ?.let { prefs[Keys.DRAWER_FOLDERS] = it }
+        }
     }
 
     // ---------- Dock ----------

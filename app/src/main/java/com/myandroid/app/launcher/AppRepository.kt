@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
@@ -150,9 +151,14 @@ class AppRepository(
         }.distinctBy { it.key }
     }
 
-    fun launch(app: LauncherApp, sourceBounds: Rect? = null) {
+    /**
+     * Startet eine App.
+     * @param sourceBounds wo das Symbol ist (Android nutzt das z. B. für die Rückkehr-Animation)
+     * @param options die Öffnen-Animation (siehe LauncherActivity)
+     */
+    fun launch(app: LauncherApp, sourceBounds: Rect? = null, options: Bundle? = null) {
         try {
-            launcherApps.startMainActivity(app.component, app.user, sourceBounds, null)
+            launcherApps.startMainActivity(app.component, app.user, sourceBounds, options)
         } catch (e: ActivityNotFoundException) {
             toast(R.string.toast_open_failed)
         } catch (e: SecurityException) {

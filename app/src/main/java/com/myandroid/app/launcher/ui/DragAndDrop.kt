@@ -28,8 +28,14 @@ import com.myandroid.app.launcher.LauncherApp
  */
 enum class DragSource(val prefix: String) { HOME("home:"), DRAWER("drawer:") }
 
-/** Ergebnis beim Loslassen: welche App, woher, und worauf sie fallen gelassen wurde. */
-data class DropResult(val app: LauncherApp, val source: DragSource, val targetId: String?)
+/**
+ * Wo genau auf dem Ziel losgelassen wurde:
+ * Mitte = Ordner bilden / hinein, linker oder rechter Rand = davor / dahinter einsortieren.
+ */
+enum class DropZone { BEFORE, CENTER, AFTER }
+
+/** Ergebnis beim Loslassen: welche App, woher, worauf und wo darauf sie fallen gelassen wurde. */
+data class DropResult(val app: LauncherApp, val source: DragSource, val targetId: String?, val zone: DropZone)
 
 /** Namen für Ziele, auf die man Apps fallen lassen kann. */
 object DropTargets {
@@ -62,6 +68,17 @@ class DragState {
         }?.key
     }
 
+    /** Mitte oder Rand des Ziels unter dem Finger. */
+    val hoverZone: DropZone by derivedStateOf {
+        val bounds = hoverTarget?.let { targets[it] } ?: return@derivedStateOf DropZone.CENTER
+        val fraction = (position.x - bounds.left) / bounds.width
+        when {
+            fraction < 0.28f -> DropZone.BEFORE
+            fraction > 0.72f -> DropZone.AFTER
+            else -> DropZone.CENTER
+        }
+    }
+
     fun register(id: String, bounds: Rect) { targets[id] = bounds }
     fun unregister(id: String) { targets.remove(id) }
 
@@ -76,7 +93,7 @@ class DragState {
     /** Loslassen: gibt zurück, worauf die App gefallen ist, und beendet das Ziehen. */
     fun end(): DropResult? {
         val dragged = app ?: return null
-        val result = DropResult(dragged, source, hoverTarget)
+        val result = DropResult(dragged, source, hoverTarget, hoverZone)
         app = null
         return result
     }
@@ -100,8 +117,13 @@ fun rememberLongPressGuard(): LongPressGuard = remember { LongPressGuard() }
 
 /** Wird größer, wenn gerade eine App darüber gezogen wird. */
 @Composable
-fun hoverScale(drag: DragState, targetId: String): Float {
-    val scale by animateFloatAsState(if (drag.hoverTarget == targetId) 1.18f else 1f, label = "hover")
+fun hoverScale(drag: DragState, targetId: String, allowReorder: Boolean = true): Float {
+    val target = when {
+        drag.hoverTarget != targetId -> 1f
+        !allowReorder || drag.hoverZone == DropZone.CENTER -> 1.18f // Ordner bilden
+        else -> 0.88f // Platz machen zum Einsortieren
+    }
+    val scale by animateFloatAsState(target, label = "hover")
     return scale
 }
 

@@ -12,20 +12,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.myandroid.app.data.settings.AppSettings
 import com.myandroid.app.data.settings.ThemeMode
-import com.myandroid.app.engine.theme.BuiltInThemes
+import com.myandroid.app.data.themes.resolveTheme
 import com.myandroid.app.ui.navigation.MyAndroidNavHost
 import com.myandroid.app.ui.theme.MyAndroidTheme
 
+/** Die MyAndroid-App (Einstellungen, Themes, …). Der Startbildschirm ist LauncherActivity. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val settingsRepository = (application as MyAndroidApplication).settingsRepository
+        val app = application as MyAndroidApplication
 
         setContent {
             // null = Einstellungen werden gerade noch geladen (dauert nur Millisekunden).
-            val settings: AppSettings? by settingsRepository.settings.collectAsState(initial = null)
+            val settings: AppSettings? by app.settingsRepository.settings.collectAsState(initial = null)
+            val customThemes by app.themeRepository.customThemes.collectAsState(initial = emptyList())
             val current = settings ?: return@setContent
 
             val darkTheme = when (current.themeMode) {
@@ -43,10 +45,15 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            MyAndroidTheme(spec = BuiltInThemes.byId(current.activeThemeId), darkTheme = darkTheme) {
+            MyAndroidTheme(
+                spec = resolveTheme(current.activeThemeId, customThemes),
+                darkTheme = darkTheme,
+                animationScale = current.animationScale,
+            ) {
                 MyAndroidNavHost(
                     settings = current,
-                    settingsRepository = settingsRepository,
+                    customThemes = customThemes,
+                    app = app,
                 )
             }
         }

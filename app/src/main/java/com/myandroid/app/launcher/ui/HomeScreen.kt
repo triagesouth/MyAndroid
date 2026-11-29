@@ -47,7 +47,7 @@ private const val HOME_COLUMNS = 4
 
 /**
  * Der Startbildschirm: Uhr oben, deine Apps und Ordner in der Mitte, Dock unten.
- * Nach oben wischen = alle Apps. Freie Fläche lange drücken = MyAndroid.
+ * Nach oben wischen = alle Apps. Nach unten wischen = Control Center. Freie Fläche lange drücken = MyAndroid.
  * App gedrückt halten und ziehen: auf eine andere App = neuer Ordner, auf einen Ordner = hinein.
  */
 @Composable
@@ -58,6 +58,8 @@ fun HomeScreen(
     actions: LauncherActions,
     drag: DragState,
     onDrop: (DropResult) -> Unit,
+    onOpenControlCenter: () -> Unit,
+    widgets: @Composable () -> Unit,
 ) {
     val swipeThresholdPx = with(LocalDensity.current) { 60.dp.toPx() }
 
@@ -71,7 +73,12 @@ fun HomeScreen(
                     detectVerticalDragGestures(
                         onDragStart = { total = 0f },
                         onVerticalDrag = { _, dragAmount -> total += dragAmount },
-                        onDragEnd = { if (total < -swipeThresholdPx) actions.openDrawer() },
+                        onDragEnd = {
+                            when {
+                                total < -swipeThresholdPx -> actions.openDrawer() // nach oben: alle Apps
+                                total > swipeThresholdPx -> onOpenControlCenter() // nach unten: Control Center
+                            }
+                        },
                     )
                 }
                 .pointerInput(Unit) {
@@ -87,6 +94,9 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Clock(modifier = Modifier.padding(start = 12.dp, top = 36.dp))
+
+            Spacer(Modifier.height(16.dp))
+            widgets()
 
             Spacer(Modifier.weight(1f))
 
@@ -148,6 +158,7 @@ private fun HomeAppTile(
     val scale = hoverScale(drag, targetId)
     val isBeingDragged = drag.app?.key == app.key
     val longPressGuard = rememberLongPressGuard()
+    val bounds = rememberBounds()
 
     AppWithMenu(
         actions = listOf(
@@ -161,7 +172,8 @@ private fun HomeAppTile(
             label = app.label,
             onWallpaper = true,
             // Nach langem Drücken öffnet Loslassen die App nicht – nur ein kurzer Tipp.
-            onClick = { if (!longPressGuard.consume()) actions.launch(app) },
+            onClick = { if (!longPressGuard.consume()) actions.launch(app, bounds.bounds) },
+            bounds = bounds,
             onLongClick = null, // übernimmt draggableApp: gedrückt halten = Menü, ziehen = verschieben
             modifier = Modifier
                 .dropTarget(targetId, drag)
@@ -240,6 +252,7 @@ private fun Dock(dock: List<LauncherApp>, iconShape: IconShape, actions: Launche
         verticalAlignment = Alignment.CenterVertically,
     ) {
         dock.forEach { app ->
+            val bounds = rememberBounds()
             AppWithMenu(
                 actions = listOf(
                     AppMenuAction(stringResource(R.string.menu_remove_dock)) { actions.removeFromDock(app) },
@@ -250,8 +263,9 @@ private fun Dock(dock: List<LauncherApp>, iconShape: IconShape, actions: Launche
                     size = 56.dp,
                     shape = iconShape,
                     modifier = Modifier
+                        .trackBounds(bounds)
                         .clip(iconShape.toShape())
-                        .combinedClickable(onClick = { actions.launch(app) }, onLongClick = menu.open),
+                        .combinedClickable(onClick = { actions.launch(app, bounds.bounds) }, onLongClick = menu.open),
                 )
             }
         }

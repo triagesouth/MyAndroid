@@ -125,7 +125,7 @@ fun AppDrawer(
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = {
-                (shown.firstOrNull() as? HomeEntry.App)?.let { actions.launch(it.app) }
+                (shown.firstOrNull() as? HomeEntry.App)?.let { actions.launch(it.app, null) }
             }),
         )
 
@@ -168,9 +168,10 @@ private fun DrawerAppTile(
     onDrop: (DropResult) -> Unit,
 ) {
     val targetId = DropTargets.app(DragSource.DRAWER, app.key)
-    val scale = hoverScale(drag, targetId)
+    val scale = hoverScale(drag, targetId, allowReorder = false)
     val isBeingDragged = drag.app?.key == app.key && drag.source == DragSource.DRAWER
     val longPressGuard = rememberLongPressGuard()
+    val bounds = rememberBounds()
 
     AppWithMenu(
         actions = listOf(
@@ -183,7 +184,8 @@ private fun DrawerAppTile(
             label = app.label,
             onWallpaper = false,
             // Nach langem Drücken öffnet Loslassen die App nicht – nur ein kurzer Tipp.
-            onClick = { if (!longPressGuard.consume()) actions.launch(app) },
+            onClick = { if (!longPressGuard.consume()) actions.launch(app, bounds.bounds) },
+            bounds = bounds,
             onLongClick = null, // übernimmt draggableApp: gedrückt halten = Menü, ziehen = Ordner
             modifier = Modifier
                 .dropTarget(targetId, drag)
@@ -215,7 +217,7 @@ private fun DrawerFolderTile(
     drag: DragState,
 ) {
     val targetId = DropTargets.folder(DragSource.DRAWER, folder.id)
-    val scale = hoverScale(drag, targetId)
+    val scale = hoverScale(drag, targetId, allowReorder = false)
 
     AppWithMenu(
         actions = listOf(

@@ -5,6 +5,21 @@
     <!-- Erlaubt, Android um das Deinstallieren einer App zu bitten (Android fragt immer selbst nach). -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Widgets: nächster Termin (nur lesen) und Wetter (ungefährer Ort + Internet für Open-Meteo). -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Control Center: Helligkeit und Bildschirm-Drehen (du erlaubst es einmal in den Einstellungen). -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- System-Animationstempo (nur nach einmaliger Freigabe per adb, siehe Animationen-Seite). -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Damit der Launcher deine Apps sehen und die Standard-Apps fürs Dock finden darf. -->
     <queries>
         <intent>

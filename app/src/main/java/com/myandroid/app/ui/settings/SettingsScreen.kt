@@ -1,5 +1,6 @@
 package com.myandroid.app.ui.settings
 
+import com.myandroid.app.data.backup.BackupManager
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
@@ -52,6 +53,7 @@ private val themeModeLabels = listOf(
 fun SettingsScreen(
     settings: AppSettings,
     onThemeModeChange: (ThemeMode) -> Unit,
+    backupManager: BackupManager,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -108,6 +110,9 @@ fun SettingsScreen(
                 SectionLabel(stringResource(R.string.settings_section_language))
                 SettingsCard { LanguagePicker() }
             }
+
+            SectionLabel(stringResource(R.string.settings_section_backup))
+            SettingsCard { BackupSection(backupManager) }
 
             SectionLabel(stringResource(R.string.settings_section_device))
             SettingsCard {

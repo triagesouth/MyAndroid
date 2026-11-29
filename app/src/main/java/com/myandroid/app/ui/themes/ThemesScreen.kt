@@ -1,8 +1,11 @@
 package com.myandroid.app.ui.themes
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,18 +26,19 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,49 +50,100 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
+import com.myandroid.app.data.themes.ThemeRepository
 import com.myandroid.app.engine.theme.BuiltInThemes
 import com.myandroid.app.engine.theme.ThemeEngine
+import com.myandroid.app.engine.theme.ThemeFactory
+import com.myandroid.app.engine.theme.ThemeJson
 import com.myandroid.app.engine.theme.ThemeSpec
+import com.myandroid.app.launcher.ui.AppMenuAction
+import com.myandroid.app.launcher.ui.AppWithMenu
+import com.myandroid.app.ui.components.SettingsScaffold
 import com.myandroid.app.ui.theme.LocalDarkTheme
-import com.myandroid.app.ui.theme.themedBackground
+import com.myandroid.app.ui.theme.opaqueSurfaceColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
-/** Auswahl der Designs. Ein Tipp aktiviert das Design sofort. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Auswahl der Designs. Tippen = sofort verwenden. Gedrückt halten = Menü
+ * (kopieren & bearbeiten, exportieren, löschen). Oben rechts: Theme-Datei importieren.
+ *
+ * @param onEdit öffnet den Editor: (Theme-ID, true = als neue Kopie)
+ */
 @Composable
 fun ThemesScreen(
     activeThemeId: String,
+    customThemes: List<ThemeSpec>,
+    themeRepository: ThemeRepository,
     onSelectTheme: (String) -> Unit,
+    onEdit: (themeId: String, asCopy: Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val dark = LocalDarkTheme.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var toDelete by remember { mutableStateOf<ThemeSpec?>(null) }
+    var toExport by remember { mutableStateOf<ThemeSpec?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.themes_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
+    fun toast(text: Int) = Toast.makeText(context, context.getString(text), Toast.LENGTH_SHORT).show()
+
+    // Exportieren: Android fragt, wo die Datei gespeichert werden soll.
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        val spec = toExport ?: return@rememberLauncherForActivityResult
+        toExport = null
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(ThemeJson.toJson(spec).toString(2).toByteArray())
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
-                ),
-            )
+                }.isSuccess
+            }
+            toast(if (ok) R.string.theme_exported else R.string.backup_write_failed)
+        }
+    }
+
+    // Importieren: Theme-Datei auswählen, prüfen, mit neuer ID speichern.
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val spec = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                    val json = JSONObject(text ?: "")
+                    require(json.optString("format") == ThemeJson.FORMAT)
+                    ThemeFactory.withNewId(ThemeJson.fromJson(json))
+                }.getOrNull()
+            }
+            if (spec != null) {
+                themeRepository.save(spec)
+                toast(R.string.theme_imported)
+            } else {
+                toast(R.string.theme_import_failed)
+            }
+        }
+    }
+
+    SettingsScaffold(
+        title = stringResource(R.string.themes_title),
+        onBack = onBack,
+        actions = {
+            TextButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
+                Text(stringResource(R.string.theme_import))
+            }
         },
-        containerColor = Color.Transparent,
-        modifier = Modifier.themedBackground(),
-    ) { innerPadding ->
+    ) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 4.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp,
-            ),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -100,16 +155,86 @@ fun ThemesScreen(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
+
+            if (customThemes.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { GridHeader(stringResource(R.string.themes_section_custom)) }
+                items(customThemes, key = { it.id }) { spec ->
+                    AppWithMenu(
+                        actions = listOf(
+                            AppMenuAction(stringResource(R.string.theme_edit)) { onEdit(spec.id, false) },
+                            AppMenuAction(stringResource(R.string.theme_duplicate)) { onEdit(spec.id, true) },
+                            AppMenuAction(stringResource(R.string.theme_export)) {
+                                toExport = spec
+                                exportLauncher.launch("${spec.name}.myandroid-theme.json")
+                            },
+                            AppMenuAction(stringResource(R.string.theme_delete)) { toDelete = spec },
+                        ),
+                    ) { menu ->
+                        ThemeCard(
+                            spec = spec,
+                            selected = spec.id == activeThemeId,
+                            dark = dark,
+                            onClick = { onSelectTheme(spec.id) },
+                            onLongClick = menu.open,
+                        )
+                    }
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) { GridHeader(stringResource(R.string.themes_section_builtin)) }
             items(BuiltInThemes.all, key = { it.id }) { spec ->
-                ThemeCard(
-                    spec = spec,
-                    selected = spec.id == activeThemeId,
-                    dark = dark,
-                    onClick = { onSelectTheme(spec.id) },
-                )
+                AppWithMenu(
+                    actions = listOf(
+                        AppMenuAction(stringResource(R.string.theme_copy_edit)) { onEdit(spec.id, true) },
+                        AppMenuAction(stringResource(R.string.theme_export)) {
+                            toExport = spec
+                            exportLauncher.launch("${spec.id}.myandroid-theme.json")
+                        },
+                    ),
+                ) { menu ->
+                    ThemeCard(
+                        spec = spec,
+                        selected = spec.id == activeThemeId,
+                        dark = dark,
+                        onClick = { onSelectTheme(spec.id) },
+                        onLongClick = menu.open,
+                    )
+                }
             }
         }
     }
+
+    // Löschen nur nach Bestätigung.
+    toDelete?.let { spec ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            containerColor = opaqueSurfaceColor(),
+            title = { Text(stringResource(R.string.theme_delete_title)) },
+            text = { Text(stringResource(R.string.theme_delete_msg, spec.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    toDelete = null
+                    scope.launch {
+                        if (spec.id == activeThemeId) onSelectTheme(BuiltInThemes.DEFAULT_ID)
+                        themeRepository.delete(spec.id)
+                    }
+                }) { Text(stringResource(R.string.theme_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun GridHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+    )
 }
 
 @Composable
@@ -118,6 +243,7 @@ private fun ThemeCard(
     selected: Boolean,
     dark: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     // Die Vorschau zeigt das Theme mit SEINEN Farben – nicht mit denen des aktiven Themes.
     val scheme = ThemeEngine.colorScheme(spec, dark, LocalContext.current)
@@ -134,7 +260,7 @@ private fun ThemeCard(
     Column(
         modifier = Modifier
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(4.dp),
     ) {
         Box(

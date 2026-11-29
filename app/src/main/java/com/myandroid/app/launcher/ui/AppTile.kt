@@ -15,12 +15,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,6 +32,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.engine.theme.IconShape
 import com.myandroid.app.launcher.LauncherApp
+
+/** Merkt sich, wo ein Symbol auf dem Bildschirm ist – die App "wächst" beim Öffnen von dort heraus. */
+class BoundsHolder {
+    var bounds: Rect? = null
+}
+
+@Composable
+fun rememberBounds(): BoundsHolder = remember { BoundsHolder() }
+
+fun Modifier.trackBounds(holder: BoundsHolder): Modifier =
+    onGloballyPositioned { holder.bounds = it.boundsInWindow() }
 
 /** Schatten, damit weißer Text auf jedem Hintergrundbild lesbar bleibt. */
 val wallpaperTextShadow = Shadow(color = Color.Black.copy(alpha = 0.35f), offset = Offset(0f, 2f), blurRadius = 8f)
@@ -44,6 +59,7 @@ fun GridTile(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    bounds: BoundsHolder? = null,
     icon: @Composable () -> Unit,
 ) {
     Column(
@@ -60,7 +76,7 @@ fun GridTile(
             .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        icon()
+        Box(if (bounds != null) Modifier.trackBounds(bounds) else Modifier) { icon() }
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,

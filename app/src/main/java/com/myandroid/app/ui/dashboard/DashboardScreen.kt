@@ -20,57 +20,51 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
+import com.myandroid.app.ui.navigation.Routes
 import com.myandroid.app.ui.theme.themedBackground
 
-/** Ein Baustein (Modul) von MyAndroid, wie er auf der Startseite erscheint. */
-private data class ModuleEntry(
-    val title: String,
-    val description: String,
+/** Ein Baustein (Modul) von MyAndroid auf der Startseite. */
+private data class Module(
+    @param:StringRes val title: Int,
+    @param:StringRes val description: Int,
     val icon: ImageVector,
-    /** null = schon benutzbar, sonst die Phase, in der es kommt. */
-    val comingInPhase: Int?,
+    val route: String,
 )
 
-/** Bausteine, die noch kommen (Name, Beschreibung, Symbol, Phase). */
-private data class ComingModule(@param:StringRes val title: Int, @param:StringRes val description: Int, val icon: ImageVector, val phase: Int)
-
-private val comingModules = listOf(
-    ComingModule(R.string.module_animations, R.string.module_animations_desc, Icons.Rounded.PlayArrow, 5),
-    ComingModule(R.string.module_widgets, R.string.module_widgets_desc, Icons.Rounded.DateRange, 6),
-    ComingModule(R.string.module_control_center, R.string.module_control_center_desc, Icons.AutoMirrored.Rounded.List, 6),
+private val modules = listOf(
+    Module(R.string.module_launcher, R.string.module_launcher_desc, Icons.Rounded.Home, Routes.LAUNCHER),
+    Module(R.string.module_animations, R.string.module_animations_desc, Icons.Rounded.Animation, Routes.ANIMATIONS),
+    Module(R.string.module_widgets, R.string.module_widgets_desc, Icons.Rounded.Widgets, Routes.WIDGETS),
+    Module(R.string.module_control_center, R.string.module_control_center_desc, Icons.Rounded.Tune, Routes.CONTROL_CENTER),
+    Module(R.string.module_settings, R.string.module_settings_desc, Icons.Rounded.Settings, Routes.SETTINGS),
 )
 
-/** Die Startseite von MyAndroid. */
+/** Die Startseite von MyAndroid: alle Module auf einen Blick. */
 @Composable
 fun DashboardScreen(
     activeThemeName: String,
-    onOpenThemes: () -> Unit,
-    onOpenLauncher: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpen: (route: String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -99,141 +93,75 @@ fun DashboardScreen(
 
         item {
             ModuleCard(
-                entry = ModuleEntry(
-                    stringResource(R.string.module_themes),
-                    stringResource(R.string.module_themes_active, activeThemeName),
-                    Icons.Rounded.Star,
-                    null,
-                ),
-                onClick = onOpenThemes,
+                title = stringResource(R.string.module_themes),
+                description = stringResource(R.string.module_themes_active, activeThemeName),
+                icon = Icons.Rounded.Palette,
                 highlighted = true,
+                onClick = { onOpen(Routes.THEMES) },
             )
         }
 
-        item {
+        items(modules) { module ->
             ModuleCard(
-                entry = ModuleEntry(
-                    stringResource(R.string.module_launcher),
-                    stringResource(R.string.module_launcher_desc),
-                    Icons.Rounded.Home,
-                    null,
-                ),
-                onClick = onOpenLauncher,
-            )
-        }
-
-        item {
-            ModuleCard(
-                entry = ModuleEntry(
-                    stringResource(R.string.module_settings),
-                    stringResource(R.string.module_settings_desc),
-                    Icons.Rounded.Settings,
-                    null,
-                ),
-                onClick = onOpenSettings,
-            )
-        }
-
-        item { SectionLabel(stringResource(R.string.section_coming_soon)) }
-
-        items(comingModules) { module ->
-            ModuleCard(
-                entry = ModuleEntry(
-                    stringResource(module.title),
-                    stringResource(module.description),
-                    module.icon,
-                    module.phase,
-                ),
-                onClick = null,
+                title = stringResource(module.title),
+                description = stringResource(module.description),
+                icon = module.icon,
+                highlighted = false,
+                onClick = { onOpen(module.route) },
             )
         }
     }
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
 private fun ModuleCard(
-    entry: ModuleEntry,
-    onClick: (() -> Unit)?,
-    highlighted: Boolean = false,
+    title: String,
+    description: String,
+    icon: ImageVector,
+    highlighted: Boolean,
+    onClick: () -> Unit,
 ) {
     val colors = if (highlighted) {
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     } else {
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     }
-    val content: @Composable () -> Unit = {
-        ModuleCardContent(entry = entry, highlighted = highlighted, clickable = onClick != null)
-    }
-    val modifier = Modifier
-        .fillMaxWidth()
-        .alpha(if (entry.comingInPhase == null) 1f else 0.6f)
-    val shape = MaterialTheme.shapes.large
-
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors) { content() }
-    } else {
-        Card(modifier = modifier, shape = shape, colors = colors) { content() }
-    }
-}
-
-@Composable
-private fun ModuleCardContent(entry: ModuleEntry, highlighted: Boolean, clickable: Boolean) {
     val accent = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
     val onAccent = if (highlighted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondary
 
-    Row(
-        modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = colors,
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .background(accent, CircleShape),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(entry.icon, contentDescription = null, tint = onAccent)
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = entry.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (highlighted) {
-                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        if (clickable) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-        } else if (entry.comingInPhase != null) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(accent, CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
+                Icon(icon, contentDescription = null, tint = onAccent)
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = stringResource(R.string.phase_badge, entry.comingInPhase),
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (highlighted) {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
+            Spacer(Modifier.width(12.dp))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
         }
     }
 }

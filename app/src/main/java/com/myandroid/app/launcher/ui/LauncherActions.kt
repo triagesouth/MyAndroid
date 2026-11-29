@@ -1,6 +1,7 @@
 package com.myandroid.app.launcher.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.res.stringResource
 import com.myandroid.app.R
 import com.myandroid.app.launcher.LauncherApp
@@ -32,7 +33,8 @@ sealed interface HomeEntry {
  * damit die Bildschirme nur EINEN Parameter dafür brauchen.
  */
 class LauncherActions(
-    val launch: (LauncherApp) -> Unit,
+    /** Öffnet eine App. [bounds] = wo ihr Symbol ist (für die Öffnen-Animation), falls bekannt. */
+    val launch: (LauncherApp, bounds: Rect?) -> Unit,
     val openDrawer: () -> Unit,
     val openMyAndroid: () -> Unit,
     val addToHome: (LauncherApp) -> Unit,
