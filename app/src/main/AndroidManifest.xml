@@ -5,6 +5,15 @@
     <!-- Erlaubt, Android um das Deinstallieren einer App zu bitten (Android fragt immer selbst nach). -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- "Zuletzt benutzt": Nutzungsstatistik (du erlaubst es einmal in den Einstellungen). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Mitteilungs-Insel über anderen Apps (du erlaubst es einmal). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Privater Ordner: mit Fingerabdruck/PIN entsperren. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <!-- Privater Bereich (Android 15+): nur der Standard-Startbildschirm darf ihn anzeigen. -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
 
@@ -95,6 +104,17 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Liest Mitteilungen mit (nur wenn du es erlaubst) – für Punkte, Liste und Insel. -->
+        <service
+            android:name=".launcher.notifications.NotificationService"
+            android:exported="false"
+            android:label="MyAndroid"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

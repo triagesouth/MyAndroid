@@ -8,6 +8,7 @@ import com.myandroid.app.launcher.AppCustomizationRepository
 import com.myandroid.app.launcher.AppRepository
 import com.myandroid.app.launcher.IconConfig
 import com.myandroid.app.launcher.LauncherLayoutRepository
+import com.myandroid.app.launcher.notifications.NotificationHub
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +50,10 @@ class MyAndroidApplication : Application() {
                 customizationRepository.customizations,
             ) { pack, custom -> IconConfig(pack, custom) }
                 .collect { appRepository.setIconConfig(it) }
+        }
+        applicationScope.launch {
+            settingsRepository.settings.map { it.extras.notificationIsland }.distinctUntilChanged()
+                .collect { NotificationHub.islandEnabled = it }
         }
     }
 }

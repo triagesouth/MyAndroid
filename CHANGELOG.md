@@ -1,5 +1,12 @@
 # MyAndroid – Versionen
 
+## 1.4.0 (29.11.2026)
+
+- Control Center deckend und dunkel, Hintergrund wird (wo möglich) weichgezeichnet
+- „Zuletzt benutzt“: eigene Ansicht mit großen Karten (Doppeltipp, Control-Center-Kachel)
+- Privater Ordner: Apps verstecken, öffnen nur mit Fingerabdruck/PIN; Ordner selbst ausblendbar (Suche „privat“)
+- Mitteilungen: rote Punkte an Symbolen, Liste im Control Center, animierte Insel über anderen Apps
+
 ## 1.3.1 (29.11.2026)
 
 - Getönt, Weiß und Glas färben jetzt auch Apps ohne eigene einfarbige Symbol-Version richtig ein

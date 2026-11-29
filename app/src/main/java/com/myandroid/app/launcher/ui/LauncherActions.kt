@@ -53,13 +53,19 @@ class LauncherActions(
     val editApp: (LauncherApp) -> Unit,
     /** App ausblenden (wieder einblenden: MyAndroid → Launcher). */
     val hideApp: (LauncherApp) -> Unit = {},
+    /** In den privaten Ordner verschieben. */
+    val makePrivate: (LauncherApp) -> Unit = {},
 )
+
+/** Feste ID des privaten Ordners (nicht umbenennen). */
+const val PRIVATE_FOLDER_ID = "__private__"
 
 /** Die Menüpunkte, die es für jede App gibt: Einstellungen und (wenn möglich) Deinstallieren. */
 @Composable
 fun commonAppMenu(app: LauncherApp, actions: LauncherActions): List<AppMenuAction> = buildList {
     add(AppMenuAction(stringResource(R.string.menu_edit_app)) { actions.editApp(app) })
     add(AppMenuAction(stringResource(R.string.menu_hide_app)) { actions.hideApp(app) })
+    add(AppMenuAction(stringResource(R.string.menu_make_private)) { actions.makePrivate(app) })
     add(AppMenuAction(stringResource(R.string.menu_app_settings)) { actions.appSettings(app) })
     if (!app.isSystemApp) {
         add(AppMenuAction(stringResource(R.string.menu_uninstall)) { actions.uninstall(app) })

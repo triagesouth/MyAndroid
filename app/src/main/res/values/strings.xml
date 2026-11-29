@@ -383,4 +383,25 @@
     <string name="extras_haptics">Vibration</string>
     <string name="extras_hidden_apps">Hidden apps</string>
     <string name="extras_unhide">Show</string>
+
+    <!-- Version 1.4 -->
+    <string name="recents_title">Recently used</string>
+    <string name="recents_need_access">Allow usage access once so MyAndroid knows your recent apps.</string>
+    <string name="recents_allow">Allow</string>
+    <string name="recents_empty">No recent apps</string>
+    <string name="extras_dt_recents">Recent</string>
+    <string name="private_folder">Private</string>
+    <string name="private_folder_open">Open private folder</string>
+    <string name="private_folder_info">%1$d apps · opens with fingerprint or PIN</string>
+    <string name="private_folder_show">Show in app list (else: search „privat“)</string>
+    <string name="private_moved">Moved to private folder</string>
+    <string name="menu_make_private">Make private</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_clear">Clear all</string>
+    <string name="notifications_allow">Allow notification access</string>
+    <string name="notifications_empty">No notifications</string>
+    <string name="notifications_badges">Red dots on icons</string>
+    <string name="notifications_island">Animated island</string>
+    <string name="notifications_allow_overlay">Allow „Display over other apps“</string>
+    <string name="notifications_tip">Tip: turn off Samsung pop-ups for an app (Settings → Notifications → app → Pop-up off) so only the island shows.</string>
 </resources>

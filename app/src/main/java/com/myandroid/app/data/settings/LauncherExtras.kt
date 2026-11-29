@@ -5,7 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Was ein Doppeltipp auf eine freie Stelle des Startbildschirms macht. */
-enum class DoubleTapAction { NONE, CONTROL_CENTER, APP_LIST, MY_ANDROID }
+enum class DoubleTapAction { NONE, CONTROL_CENTER, APP_LIST, MY_ANDROID, RECENTS }
 
 /** Wie Symbole auf Berührung reagieren. */
 enum class IconAnimation {
@@ -35,6 +35,14 @@ data class LauncherExtras(
     val iconAnimation: IconAnimation = IconAnimation.BOUNCE,
     val showSearchPill: Boolean = true,
     val showPageDots: Boolean = true,
+    /** Apps im privaten Ordner (nur nach Entsperren sichtbar). */
+    val privateApps: Set<String> = emptySet(),
+    /** Privaten Ordner in der App-Liste verstecken (dann nur über die Suche "privat"). */
+    val privateFolderHidden: Boolean = false,
+    /** Roter Punkt an Symbolen mit neuen Mitteilungen. */
+    val showBadges: Boolean = true,
+    /** Animierte Insel oben bei neuen Mitteilungen. */
+    val notificationIsland: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("homeColumns", homeColumns)
@@ -48,6 +56,10 @@ data class LauncherExtras(
         .put("iconAnimation", iconAnimation.name)
         .put("showSearchPill", showSearchPill)
         .put("showPageDots", showPageDots)
+        .put("privateApps", JSONArray(privateApps.toList()))
+        .put("privateFolderHidden", privateFolderHidden)
+        .put("showBadges", showBadges)
+        .put("notificationIsland", notificationIsland)
 
     companion object {
         private inline fun <reified T : Enum<T>> enumOrNull(name: String?): T? =
@@ -69,6 +81,11 @@ data class LauncherExtras(
                 iconAnimation = enumOrNull<IconAnimation>(json.optString("iconAnimation")) ?: d.iconAnimation,
                 showSearchPill = json.optBoolean("showSearchPill", d.showSearchPill),
                 showPageDots = json.optBoolean("showPageDots", d.showPageDots),
+                privateApps = json.optJSONArray("privateApps")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+                    ?: emptySet(),
+                privateFolderHidden = json.optBoolean("privateFolderHidden", false),
+                showBadges = json.optBoolean("showBadges", true),
+                notificationIsland = json.optBoolean("notificationIsland", false),
             )
         }
     }

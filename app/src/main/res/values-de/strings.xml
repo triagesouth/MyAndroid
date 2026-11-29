@@ -381,4 +381,25 @@
     <string name="extras_haptics">Vibration</string>
     <string name="extras_hidden_apps">Ausgeblendete Apps</string>
     <string name="extras_unhide">Einblenden</string>
+
+    <!-- Version 1.4 -->
+    <string name="recents_title">Zuletzt benutzt</string>
+    <string name="recents_need_access">Erlaube einmal den Zugriff auf Nutzungsdaten, damit MyAndroid deine letzten Apps kennt.</string>
+    <string name="recents_allow">Erlauben</string>
+    <string name="recents_empty">Keine Apps</string>
+    <string name="extras_dt_recents">Zuletzt</string>
+    <string name="private_folder">Privat</string>
+    <string name="private_folder_open">Privaten Ordner öffnen</string>
+    <string name="private_folder_info">%1$d Apps · öffnet mit Fingerabdruck oder PIN</string>
+    <string name="private_folder_show">In App-Liste zeigen (sonst: Suche „privat“)</string>
+    <string name="private_moved">In den privaten Ordner verschoben</string>
+    <string name="menu_make_private">In privaten Ordner</string>
+    <string name="notifications_title">Mitteilungen</string>
+    <string name="notifications_clear">Alle löschen</string>
+    <string name="notifications_allow">Zugriff auf Mitteilungen erlauben</string>
+    <string name="notifications_empty">Keine Mitteilungen</string>
+    <string name="notifications_badges">Rote Punkte an Symbolen</string>
+    <string name="notifications_island">Animierte Insel</string>
+    <string name="notifications_allow_overlay">„Über anderen Apps anzeigen“ erlauben</string>
+    <string name="notifications_tip">Tipp: Schalte Samsungs Pop-ups für eine App aus (Einstellungen → Benachrichtigungen → App → Pop-up aus), dann erscheint nur die Insel.</string>
 </resources>

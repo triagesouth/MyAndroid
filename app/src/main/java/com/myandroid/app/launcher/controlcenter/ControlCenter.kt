@@ -60,13 +60,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
+import com.myandroid.app.engine.theme.IconShape
+import com.myandroid.app.launcher.LauncherApp
+import com.myandroid.app.launcher.notifications.AppNotification
 import com.myandroid.app.launcher.ui.rememberClockNow
 import com.myandroid.app.ui.components.springClick
 import java.time.format.DateTimeFormatter
 
-/** Farben des Control Centers: dunkles Glas wie beim iPhone – unabhängig vom Theme. */
-private val ModuleColor = Color.White.copy(alpha = 0.12f)
-private val ButtonColor = Color.White.copy(alpha = 0.16f)
+/** Farben des Control Centers: dunkel und gut lesbar – egal wie hell das Hintergrundbild ist. */
+private val ModuleColor = Color(0xFF2C2C2E).copy(alpha = 0.94f)
+private val ButtonColor = Color(0xFF48484A)
 private val ModuleShape = RoundedCornerShape(28.dp)
 
 /**
@@ -80,6 +83,10 @@ fun ControlCenter(
     hiddenTiles: Set<String>,
     onOpenMyAndroid: () -> Unit,
     onClose: () -> Unit,
+    onOpenRecents: () -> Unit = {},
+    notifications: List<AppNotification> = emptyList(),
+    appFor: (String) -> LauncherApp? = { null },
+    iconShape: IconShape = IconShape.CIRCLE,
 ) {
     BackHandler(onBack = onClose)
     val accent = MaterialTheme.colorScheme.primary
@@ -111,7 +118,7 @@ fun ControlCenter(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.62f))
+            .background(Color(0xFF0B0B0D).copy(alpha = 0.86f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -221,6 +228,12 @@ fun ControlCenter(
                             "timer" -> openAndClose(controls::openTimers)
                             "calculator" -> openAndClose(controls::openCalculator)
                             "settings" -> openAndClose(controls::openSettings)
+                            "recents" -> {
+                                {
+                                    onClose()
+                                    onOpenRecents()
+                                }
+                            }
                             else -> openAndClose(onOpenMyAndroid)
                         }
                         SquareToggle(info.icon, false, accent, Modifier.weight(1f).aspectRatio(1f), action)
@@ -228,6 +241,9 @@ fun ControlCenter(
                     repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+
+            // Mitteilungen
+            NotificationList(notifications, appFor, iconShape, onOpened = onClose)
 
             // Griff: nach oben wischen zum Schließen
             Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {

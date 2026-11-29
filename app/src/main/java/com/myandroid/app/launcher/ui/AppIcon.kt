@@ -40,6 +40,9 @@ val LocalIconSize = staticCompositionLocalOf { 54.dp }
 /** Namen unter den Symbolen auf dem Startbildschirm anzeigen? */
 val LocalShowLabels = staticCompositionLocalOf { true }
 
+/** Apps (Paketname) mit neuen Mitteilungen → roter Punkt am Symbol. */
+val LocalBadges = staticCompositionLocalOf { emptySet<String>() }
+
 /** Spalten auf dem Startbildschirm und in der App-Liste. */
 val LocalHomeColumns = staticCompositionLocalOf { 4 }
 val LocalDrawerColumns = staticCompositionLocalOf { 4 }
@@ -80,6 +83,17 @@ fun IconShape.toShape(): Shape = when (this) {
 @Composable
 fun AppIcon(app: LauncherApp, size: Dp, shape: IconShape, modifier: Modifier = Modifier) {
     val shapeValue = shape.toShape()
+    // Roter Punkt oben rechts, wenn die App neue Mitteilungen hat (außerhalb der Symbol-Form gezeichnet).
+    val modifier = if (app.component.packageName in LocalBadges.current) {
+        modifier.drawWithContent {
+            drawContent()
+            val r = this.size.width * 0.12f
+            drawCircle(Color.White, radius = r + 2f, center = Offset(this.size.width - r, r))
+            drawCircle(Color(0xFFFF3B30), radius = r, center = Offset(this.size.width - r, r))
+        }
+    } else {
+        modifier
+    }
     // Lichtschimmer: läuft schräg über das Symbol – jedes Symbol leicht versetzt.
     val shine = LocalShinePhase.current
     val withShine = if (shine != null && LocalIconAnimation.current == IconAnimation.SHINE) {

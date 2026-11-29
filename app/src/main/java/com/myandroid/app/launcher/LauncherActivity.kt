@@ -3,7 +3,11 @@ package com.myandroid.app.launcher
 import android.app.ActivityOptions
 import android.content.Intent
 import android.graphics.Color
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -63,6 +67,7 @@ import com.myandroid.app.data.settings.ThemeMode
 import com.myandroid.app.data.themes.resolveTheme
 import com.myandroid.app.launcher.controlcenter.ControlCenter
 import com.myandroid.app.launcher.controlcenter.SystemControls
+import com.myandroid.app.launcher.notifications.NotificationHub
 import com.myandroid.app.launcher.ui.AppDrawer
 import com.myandroid.app.launcher.ui.AppIcon
 import com.myandroid.app.launcher.ui.DragSource
@@ -79,6 +84,7 @@ import com.myandroid.app.launcher.ui.HomeEntry
 import com.myandroid.app.launcher.ui.HomeScreen
 import com.myandroid.app.launcher.ui.HomeWidgets
 import com.myandroid.app.launcher.ui.LauncherActions
+import com.myandroid.app.launcher.ui.LocalBadges
 import com.myandroid.app.launcher.ui.LocalDrawerColumns
 import com.myandroid.app.launcher.ui.LocalHaptics
 import com.myandroid.app.launcher.ui.LocalHomeColumns
@@ -90,6 +96,8 @@ import com.myandroid.app.launcher.ui.LocalShinePhase
 import com.myandroid.app.launcher.ui.LocalShowLabels
 import com.myandroid.app.launcher.ui.LocalShowPageDots
 import com.myandroid.app.launcher.ui.LocalShowSearchPill
+import com.myandroid.app.launcher.ui.PRIVATE_FOLDER_ID
+import com.myandroid.app.launcher.ui.RecentsOverlay
 import com.myandroid.app.ui.theme.MyAndroidTheme
 import com.myandroid.app.ui.theme.themedTween
 import kotlin.math.roundToInt
@@ -122,6 +130,12 @@ class LauncherActivity : ComponentActivity() {
 
     /** App, deren Name/Symbol gerade bearbeitet wird. */
     private var editingApp by mutableStateOf<LauncherApp?>(null)
+
+    /** "Zuletzt benutzt"-Ansicht offen? */
+    private var recentsOpen by mutableStateOf(false)
+
+    /** Privater Ordner in dieser Sitzung schon entsperrt? (Wird beim Verlassen wieder gesperrt.) */
+    private var privateUnlocked = false
 
     /** Zählt hoch, wann immer der Startbildschirm wieder erscheint → Einflug-Animation. */
     private var entranceKey by mutableIntStateOf(0)
@@ -172,7 +186,9 @@ class LauncherActivity : ComponentActivity() {
             val allLoaded = data?.apps.orEmpty()
             val extras = current.extras
             // Ausgeblendete Apps erscheinen nirgends – nur noch in der Suche.
-            val searchableApps = allLoaded.filter { it.profile != AppProfile.PRIVATE }
+            // Apps im privaten Ordner erscheinen nirgends sonst – auch nicht in der Suche.
+            val privateFolderApps = allLoaded.filter { it.key in extras.privateApps }
+            val searchableApps = allLoaded.filter { it.profile != AppProfile.PRIVATE && it.key !in extras.privateApps }
             val apps = searchableApps.filter { it.key !in extras.hiddenApps }
             val workApps = apps.filter { it.profile == AppProfile.WORK }
             val privateApps = allLoaded.filter { it.profile == AppProfile.PRIVATE }
@@ -196,11 +212,21 @@ class LauncherActivity : ComponentActivity() {
 
             // App-Liste: eigene Ordner + alle Apps, die in keinem dieser Ordner sind – alphabetisch.
             val drawerFolders = layout?.drawerFolders.orEmpty().mapNotNull { resolveFolder(it, FolderScope.DRAWER) }
+            val privateFolder = HomeEntry.Folder(
+                PRIVATE_FOLDER_ID, stringResource(R.string.private_folder), privateFolderApps, FolderScope.DRAWER,
+            )
             val drawerEntries: List<HomeEntry>? = data?.let {
                 val inFolders = drawerFolders.flatMap { f -> f.apps.map { a -> a.key } }.toSet()
-                (drawerFolders + apps.filter { it.key !in inFolders }.map { HomeEntry.App(it) })
+                val sorted = (drawerFolders + apps.filter { it.key !in inFolders }.map { HomeEntry.App(it) })
                     .sortedBy { it.sortName.lowercase() }
+                // Privater Ordner ganz oben (außer er ist versteckt)
+                if (extras.privateFolderHidden) sorted else listOf(privateFolder) + sorted
             }
+
+            // Mitteilungen (für Punkte an Symbolen und die Liste im Control Center)
+            val notifications by NotificationHub.notifications.collectAsState()
+            val badges = if (extras.showBadges) notifications.map { it.packageName }.toSet() else emptySet()
+            val byPackage = remember(allLoaded) { allLoaded.groupBy { it.component.packageName } }
 
             val dockApps = layout?.dock?.mapNotNull { byKey[it] } ?: data?.dock.orEmpty()
             val dockKeys = dockApps.map { it.key }
@@ -283,8 +309,11 @@ class LauncherActivity : ComponentActivity() {
                         folderPicker = FolderPicker(app, scope)
                     }
                 },
-                openFolder = { folder -> openFolderId = folder.id },
-                renameFolder = { folder -> nameDialog = NameDialog.Rename(folder) },
+                openFolder = { folder ->
+                    // Privater Ordner: erst mit Fingerabdruck/PIN entsperren
+                    if (folder.id == PRIVATE_FOLDER_ID) unlockPrivate { openFolderId = folder.id } else openFolderId = folder.id
+                },
+                renameFolder = { folder -> if (folder.id != PRIVATE_FOLDER_ID) nameDialog = NameDialog.Rename(folder) },
                 dissolveFolder = { folder ->
                     openFolderId = null
                     lifecycleScope.launch {
@@ -294,7 +323,13 @@ class LauncherActivity : ComponentActivity() {
                         }
                     }
                 },
-                removeFromFolder = { app, folder ->
+                removeFromFolder = remove@{ app, folder ->
+                    if (folder.id == PRIVATE_FOLDER_ID) {
+                        lifecycleScope.launch {
+                            myApp.settingsRepository.updateExtras { it.copy(privateApps = it.privateApps - app.key) }
+                        }
+                        return@remove
+                    }
                     lifecycleScope.launch {
                         when (folder.scope) {
                             FolderScope.HOME -> if (!layoutRepo.removeFromFolder(app.key, folder.id)) {
@@ -306,6 +341,13 @@ class LauncherActivity : ComponentActivity() {
                 },
                 appSettings = { app -> myApp.appRepository.openAppSettings(app) },
                 uninstall = { app -> myApp.appRepository.uninstall(app) },
+                makePrivate = { app ->
+                    lifecycleScope.launch {
+                        myApp.settingsRepository.updateExtras { it.copy(privateApps = it.privateApps + app.key) }
+                        layoutRepo.removeFromHome(app.key)
+                    }
+                    toast(getString(R.string.private_moved))
+                },
                 hideApp = { app ->
                     lifecycleScope.launch { myApp.settingsRepository.updateExtras { it.copy(hiddenApps = it.hiddenApps + app.key) } }
                 },
@@ -328,6 +370,7 @@ class LauncherActivity : ComponentActivity() {
                   LocalHaptics provides extras.haptics,
                   LocalIconAnimation provides extras.iconAnimation,
                   LocalShinePhase provides shinePhase,
+                  LocalBadges provides badges,
               ) {
                 Box(Modifier.fillMaxSize()) {
                     // Hintergrundbild abdunkeln (für bessere Lesbarkeit)
@@ -349,6 +392,7 @@ class LauncherActivity : ComponentActivity() {
                                 DoubleTapAction.CONTROL_CENTER -> controlCenterOpen = true
                                 DoubleTapAction.APP_LIST -> drawerOpen = true
                                 DoubleTapAction.MY_ANDROID -> openMyAndroid()
+                                DoubleTapAction.RECENTS -> recentsOpen = true
                                 DoubleTapAction.NONE -> Unit
                             }
                         },
@@ -361,12 +405,20 @@ class LauncherActivity : ComponentActivity() {
                         },
                     )
 
+                    DisposableEffect(controlCenterOpen) {
+                        setWallpaperBlur(controlCenterOpen)
+                        onDispose { }
+                    }
                     AnimatedVisibility(
                         visible = controlCenterOpen,
                         enter = slideInVertically(themedTween(300)) { -it / 3 } + fadeIn(themedTween(300)),
                         exit = slideOutVertically(themedTween(220)) { -it / 3 } + fadeOut(themedTween(220)),
                     ) {
                         ControlCenter(
+                            onOpenRecents = { recentsOpen = true },
+                            notifications = notifications,
+                            appFor = { pkg -> byPackage[pkg]?.firstOrNull() },
+                            iconShape = iconShape,
                             controls = systemControls,
                             hiddenTiles = current.ccHiddenTiles,
                             onOpenMyAndroid = { openMyAndroid() },
@@ -394,6 +446,7 @@ class LauncherActivity : ComponentActivity() {
                                 data?.privateSpace?.let { myApp.appRepository.setPrivateSpaceLocked(it, locked) }
                             },
                             asList = current.drawerAsList,
+                            privateFolder = privateFolder,
                             modifier = Modifier.graphicsLayer {
                                 val p = drawerProgress.value
                                 translationY = (1f - p) * size.height * 0.6f
@@ -402,7 +455,24 @@ class LauncherActivity : ComponentActivity() {
                         )
                     }
 
-                    val openFolder = (homeFolders + drawerFolders).firstOrNull { it.id == openFolderId }
+                    // "Zuletzt benutzt"
+                    AnimatedVisibility(
+                        visible = recentsOpen,
+                        enter = fadeIn(themedTween(220)) + scaleIn(themedTween(260), initialScale = 1.08f),
+                        exit = fadeOut(themedTween(180)) + scaleOut(themedTween(180), targetScale = 1.08f),
+                    ) {
+                        RecentsOverlay(
+                            apps = apps,
+                            iconShape = iconShape,
+                            onLaunch = { app ->
+                                recentsOpen = false
+                                launchApp(app, null, current)
+                            },
+                            onClose = { recentsOpen = false },
+                        )
+                    }
+
+                    val openFolder = (homeFolders + drawerFolders + privateFolder).firstOrNull { it.id == openFolderId }
                     AnimatedVisibility(
                         visible = openFolder != null,
                         enter = fadeIn(themedTween(250)) + scaleIn(themedTween(250), initialScale = 0.92f),
@@ -519,6 +589,57 @@ class LauncherActivity : ComponentActivity() {
               }
             }
         }
+    }
+
+    /**
+     * Hintergrundbild hinter dem Control Center weichzeichnen (Android 12+),
+     * falls das Handy das unterstützt. Sonst bleibt es nur abgedunkelt.
+     */
+    private fun setWallpaperBlur(on: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (!windowManager.isCrossWindowBlurEnabled) return
+        runCatching { window.setBackgroundBlurRadius(if (on) (resources.displayMetrics.density * 30).toInt() else 0) }
+    }
+
+    /**
+     * Privaten Ordner entsperren: Android fragt nach Fingerabdruck, Gesicht oder PIN.
+     * Ohne Display-Sperre am Handy öffnet er direkt (dann gibt es nichts zum Prüfen).
+     */
+    private fun unlockPrivate(onUnlocked: () -> Unit) {
+        if (privateUnlocked) {
+            onUnlocked()
+            return
+        }
+        val prompt = BiometricPrompt.Builder(this)
+            .setTitle(getString(R.string.private_folder))
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            .build()
+        prompt.authenticate(
+            CancellationSignal(),
+            mainExecutor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    privateUnlocked = true
+                    onUnlocked()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL) {
+                        privateUnlocked = true
+                        onUnlocked()
+                    }
+                }
+            },
+        )
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Beim Verlassen wieder sperren und den privaten Ordner schließen.
+        privateUnlocked = false
+        if (openFolderId == PRIVATE_FOLDER_ID) openFolderId = null
     }
 
     override fun onStart() {
@@ -644,6 +765,7 @@ class LauncherActivity : ComponentActivity() {
         nameDialog = null
         controlCenterOpen = false
         editingApp = null
+        recentsOpen = false
         drag.cancel()
     }
 

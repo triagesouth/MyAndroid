@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocationOn
@@ -48,6 +49,7 @@ val ccTileCatalog = listOf(
     CcTileInfo("alarm", R.string.cc_alarm, Icons.Rounded.Alarm),
     CcTileInfo("timer", R.string.cc_timer, Icons.Rounded.Timer),
     CcTileInfo("calculator", R.string.cc_calculator, Icons.Rounded.Calculate),
+    CcTileInfo("recents", R.string.recents_title, Icons.Rounded.History),
     CcTileInfo("settings", R.string.cc_settings, Icons.Rounded.Settings),
     CcTileInfo("myandroid", R.string.app_name, Icons.Rounded.Palette),
 )

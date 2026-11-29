@@ -1,7 +1,12 @@
 package com.myandroid.app.ui.launchersetup
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.myandroid.app.R
@@ -23,6 +29,8 @@ import com.myandroid.app.data.settings.DoubleTapAction
 import com.myandroid.app.data.settings.IconAnimation
 import com.myandroid.app.data.settings.LauncherExtras
 import com.myandroid.app.engine.theme.IconShape
+import com.myandroid.app.launcher.notifications.IslandOverlay
+import com.myandroid.app.launcher.notifications.NotificationHub
 import com.myandroid.app.ui.animations.ChoiceRow
 import com.myandroid.app.ui.components.SettingsCard
 
@@ -85,6 +93,7 @@ fun LauncherExtrasSection(
                 DoubleTapAction.NONE to stringResource(R.string.speed_off),
                 DoubleTapAction.CONTROL_CENTER to stringResource(R.string.extras_dt_cc),
                 DoubleTapAction.APP_LIST to stringResource(R.string.extras_dt_apps),
+                DoubleTapAction.RECENTS to stringResource(R.string.extras_dt_recents),
                 DoubleTapAction.MY_ANDROID to stringResource(R.string.app_name),
             ),
             selected = extras.doubleTap,
@@ -110,6 +119,25 @@ fun LauncherExtrasSection(
         SwitchRow(R.string.extras_label_shadow, extras.labelShadow) { v -> onChange { it.copy(labelShadow = v) } }
         SwitchRow(R.string.extras_haptics, extras.haptics) { v -> onChange { it.copy(haptics = v) } }
     }
+
+    // Privater Ordner
+    SettingsCard {
+        Text(
+            stringResource(R.string.private_folder),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp),
+        )
+        Text(
+            stringResource(R.string.private_folder_info, extras.privateApps.size),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        SwitchRow(R.string.private_folder_show, !extras.privateFolderHidden) { v -> onChange { it.copy(privateFolderHidden = !v) } }
+    }
+
+    // Mitteilungen
+    NotificationSettings(extras, onChange)
 
     // Ausgeblendete Apps wieder einblenden
     if (hiddenApps.isNotEmpty()) {
@@ -141,4 +169,49 @@ private fun SwitchRow(title: Int, checked: Boolean, onChange: (Boolean) -> Unit)
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
+}
+
+/** Mitteilungen: Zugriff erlauben, rote Punkte, animierte Insel. */
+@Composable
+private fun NotificationSettings(extras: LauncherExtras, onChange: ((LauncherExtras) -> LauncherExtras) -> Unit) {
+    val context = LocalContext.current
+    val hasAccess = NotificationHub.hasAccess(context)
+    val canOverlay = IslandOverlay.canShow(context)
+    SettingsCard {
+        Text(
+            stringResource(R.string.notifications_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp),
+        )
+        if (!hasAccess) {
+            FilledTonalButton(
+                onClick = {
+                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            ) { Text(stringResource(R.string.notifications_allow)) }
+        }
+        SwitchRow(R.string.notifications_badges, extras.showBadges) { v -> onChange { it.copy(showBadges = v) } }
+        SwitchRow(R.string.notifications_island, extras.notificationIsland) { v -> onChange { it.copy(notificationIsland = v) } }
+        if (extras.notificationIsland && !canOverlay) {
+            FilledTonalButton(
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.notifications_allow_overlay)) }
+        }
+        Text(
+            stringResource(R.string.notifications_tip),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
 }

@@ -100,6 +100,8 @@ fun AppDrawer(
     /** Privaten Bereich sperren (true) oder entsperren (false). */
     onPrivateLocked: (Boolean) -> Unit = {},
     asList: Boolean = false,
+    /** Der private Ordner – für das Suchwort "privat", auch wenn er versteckt ist. */
+    privateFolder: HomeEntry.Folder? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -286,6 +288,21 @@ fun AppDrawer(
                     suggestionItems(suggestions, iconShape, actions)
                 }
 
+                // Geheimes Suchwort: öffnet den (versteckten) privaten Ordner
+                if (privateFolder != null && query.trim().lowercase() in setOf("privat", "private", "geheim", "secret")) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        FilledTonalButton(
+                            onClick = { actions.openFolder(privateFolder) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                        ) {
+                            Icon(Icons.Rounded.Lock, contentDescription = null)
+                            Text(stringResource(R.string.private_folder_open), modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+
                 // Nichts gefunden? Dann im Web suchen.
                 if (query.isNotBlank() && shown.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -451,6 +468,24 @@ private fun DrawerFolderTile(
                 scaleY = scale
             }
         val background = MaterialTheme.colorScheme.surfaceContainerHighest
+        // Privater Ordner: Schloss statt Vorschau – man soll nicht sehen, was drin ist.
+        if (folder.id == PRIVATE_FOLDER_ID) {
+            val lock: @Composable () -> Unit = {
+                Box(
+                    Modifier
+                        .size(if (asList) 44.dp else LocalIconSize.current)
+                        .clip(iconShape.toShape())
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary) }
+            }
+            if (asList) {
+                RowTile(folder.name, onClick = { actions.openFolder(folder) }, onLongClick = null, modifier = mod) { lock() }
+            } else {
+                GridTile(folder.name, onWallpaper = false, onClick = { actions.openFolder(folder) }, onLongClick = null, modifier = mod) { lock() }
+            }
+            return@AppWithMenu
+        }
         if (asList) {
             RowTile(folder.name, onClick = { actions.openFolder(folder) }, onLongClick = menu.open, modifier = mod) {
                 FolderIcon(folder.apps, iconShape, 44.dp, background)
